@@ -13,10 +13,10 @@ export async function progressRoute(req,env,out){
  const load=()=>db.prepare("SELECT revision,payload,epoch FROM sync_progress WHERE id=1").first();
  if(req.method==="GET"){const row=await load();return out({revision:row?.revision||0,epoch:row?.epoch||0,progress:row?JSON.parse(row.payload):empty()});}
  let incoming,epoch;try{
- if(!req.headers.get("Content-Type")?.startsWith("application/json")||!req.body)throw Error();
+ if(!(req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()==="application/json")||!req.body)throw Error();
  const reader=req.body.getReader(),decoder=new TextDecoder();let size=0,raw="";
  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>LIMIT){await reader.cancel();return out({error:"too_large"},413);}raw+=decoder.decode(value,{stream:true});}
- incoming=JSON.parse(raw+decoder.decode());epoch=incoming.syncEpoch??0;delete incoming.syncEpoch;validateProgress(incoming);
+ incoming=JSON.parse(raw+decoder.decode());epoch=incoming.syncEpoch??0;if(!Number.isSafeInteger(epoch)||epoch<0)throw Error();delete incoming.syncEpoch;validateProgress(incoming);
  }catch{return out({error:"invalid_progress"},400);}
  for(let i=0;i<5;i++){
  const row=await load(),revision=row?.revision||0;

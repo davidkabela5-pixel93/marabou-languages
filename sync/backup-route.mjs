@@ -8,8 +8,8 @@ export async function backupRoute(req,env,out,path){
  const db=env.DB;
  if(!(await db.prepare("SELECT id FROM sync_devices WHERE token_hash=? AND revoked_at IS NULL").bind(digest).first()))return out({error:"auth"},401);
  if(path==="/v1/backups/restore"){
- let data;try{const raw=await req.text();if(raw.length>1024)throw Error();data=JSON.parse(raw);}catch{return out({error:"input"},400);}
- if(!Number.isSafeInteger(data?.revision)||!Number.isSafeInteger(data?.expectedRevision))return out({error:"input"},400);
+ let data;try{if(!req.body||req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()!=="application/json")return out({error:"content"},415);const reader=req.body.getReader(),dec=new TextDecoder();let size=0,raw="";while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1024){await reader.cancel();return out({error:"too_large"},413);}raw+=dec.decode(value,{stream:true});}data=JSON.parse(raw+dec.decode());}catch{return out({error:"input"},400);}
+ if(!Number.isSafeInteger(data?.revision)||!Number.isSafeInteger(data?.expectedRevision)||data.revision<1||data.expectedRevision<1)return out({error:"input"},400);
  const backup=await db.prepare("SELECT payload FROM sync_backups WHERE revision=?").bind(data.revision).first();
  if(!backup)return out({error:"not_found"},404);
  const progress=JSON.parse(backup.payload);validateProgress(progress);
