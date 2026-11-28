@@ -22,7 +22,7 @@ export async function deviceRoute(req,env,out,path){
  if(!device)return out({error:"auth"},401);
  const expires=now+300000;
  await db.prepare("DELETE FROM sync_pairings WHERE expires_at<=?").bind(now).run();
- for(let i=0;i<8;i++){const code=sixDigits();const result=await db.prepare("INSERT OR IGNORE INTO sync_pairings(code_hash,issuer_id,expires_at) VALUES(?,?,?)").bind(await codeDigest(code,env.SYNC_ADMIN_TOKEN),device.id,expires).run();if(result.meta.changes===1)return out({code,expiresAt:expires},201);}
+ for(let i=0;i<8;i++){const code=sixDigits();const digest=await codeDigest(code,env.SYNC_ADMIN_TOKEN);const results=await db.batch([db.prepare("DELETE FROM sync_pairings WHERE issuer_id=? AND consumed_by IS NULL").bind(device.id),db.prepare("INSERT OR IGNORE INTO sync_pairings(code_hash,issuer_id,expires_at) VALUES(?,?,?)").bind(digest,device.id,expires)]);const result=results[1];if(result.meta.changes===1)return out({code,expiresAt:expires},201);}
  return out({error:"unavailable"},503);
  }
  if(path.endsWith("/bootstrap")&&(!valid(token)||await hash(token)!==await hash(env.SYNC_ADMIN_TOKEN)))return out({error:"auth"},401);
@@ -34,6 +34,9 @@ export async function deviceRoute(req,env,out,path){
  if(r.meta.changes!==1)return out({error:"already_initialized"},409);
  }else{
  if(typeof data.code!=="string"||!/^[0-9]{6}$/.test(data.code))return out({error:"input"},400);
+ // Atomic global fixed-window budget: at most 10 redemption attempts per five-minute window.
+ const budget=await db.prepare("INSERT INTO sync_pairing_budget(id,window_start,attempts) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET window_start=CASE WHEN window_start<=? THEN excluded.window_start ELSE window_start END, attempts=CASE WHEN window_start<=? THEN 1 ELSE attempts+1 END WHERE window_start<=? OR attempts<10").bind(now,now-300000,now-300000,now-300000).run();
+ if(budget.meta.changes!==1)return out({error:"rate_limit"},429);
  const codeHash=await codeDigest(data.code,env.SYNC_ADMIN_TOKEN);
  const results=await db.batch([
  db.prepare("UPDATE sync_pairings SET consumed_by=? WHERE code_hash=? AND consumed_by IS NULL AND expires_at>? AND EXISTS (SELECT 1 FROM sync_devices WHERE id=issuer_id AND revoked_at IS NULL)").bind(id,codeHash,now),

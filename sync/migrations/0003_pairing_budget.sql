@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS sync_pairing_budget (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ window_start INTEGER NOT NULL,
+ attempts INTEGER NOT NULL CHECK(attempts BETWEEN 1 AND 10)
+);

@@ -20,3 +20,6 @@ Invoke-RestMethod -Uri "https://<worker-url>/v1/health" -Headers @{Authorization
 Attendu : status ok, schema 1, api v1, progressionEnabled false. Conserver le jeton dans un gestionnaire de mots de passe, puis Remove-Variable syncToken. Ne pas partager le jeton. L'identifiant D1 n'est pas un secret mais la configuration locale doit être conservée pour les prochains déploiements.
 
 Tests : node --test sync/worker.test.mjs depuis la racine (Node 22 récent ou supérieur). Le test SQLite ne remplace pas un test D1 distant. Les tables de progression et les routes de lecture/écriture seront introduites après définition de l'authentification et des règles de fusion.
+
+## V0.9.1c — Protection des associations
+Appliquer la migration 0003 avant de redéployer le Worker. Le budget D1 global autorise dix tentatives de redemption par fenêtre de cinq minutes à partir de la première tentative, tous appareils et IP confondus. Un nouveau code remplace le précédent code non consommé du même appareil dans une transaction D1. La limitation IP reste active. Un tiers peut épuiser le budget temporairement ; attendre la fin de la fenêtre. Ne pas réinitialiser le budget en générant un code. Les jetons individuels restent inchangés.
