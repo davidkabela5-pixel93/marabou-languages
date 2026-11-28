@@ -7,3 +7,12 @@ test("manual sync merges remote progression and keeps local backup",async({page}
  await page.addInitScript(()=>{localStorage.setItem("marabouSyncDevice",JSON.stringify({device:{id:"pc",label:"PC"},token:"b".repeat(64)}));const original=window.fetch;window.fetch=async(url,opts)=>{if(!String(url).endsWith("/v1/progression"))return original(url,opts);const p=JSON.parse(opts.body);p.done=[...new Set([...p.done,"a2"])];return new Response(JSON.stringify({revision:1,progress:p}),{status:200});};});
  await page.goto("/");await page.evaluate(()=>{state.done=["a1"];save();});await page.getByRole("button",{name:"Paramètres",exact:true}).click();await page.locator("#syncNow").click();await expect(page.locator("#syncStatus")).toContainText("Progression synchronisée");const result=await page.evaluate(()=>({current:JSON.parse(localStorage.getItem("marabouState")).done,backup:JSON.parse(localStorage.getItem("marabouPreSyncBackup")).done}));expect(result.current).toEqual(["a1","a2"]);expect(result.backup).toEqual(["a1"]);
 });
+
+test("unpaired installed app exposes sync and explains separate association",async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true,configurable:true}));
+ await page.goto("/");await page.getByRole("button",{name:"Paramètres",exact:true}).click();
+ await expect(page.locator("#syncContext")).toContainText("Application installée");
+ await expect(page.locator("#syncNow")).toBeVisible();await page.locator("#syncNow").click();
+ await expect(page.locator("#syncStatus")).toContainText("Associe cette application");
+ await expect(page.locator("#syncLabel")).toBeFocused();await expect(page.locator("#syncRefresh")).toBeVisible();
+});

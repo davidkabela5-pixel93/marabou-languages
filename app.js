@@ -162,7 +162,20 @@ function speak(t){if(!t)return;if(!("speechSynthesis"in window)){alert("Synthès
 
 function resetProgress(){if(confirm("Effacer la progression locale ? Cette action est irréversible. Les données cloud éventuelles seront restaurées à la prochaine synchronisation.")){state=freshState();save();renderCourses();renderCard()}}
 renderStats();renderCourses();renderCard();
-if("serviceWorker"in navigator&&location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})}
+if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
+ let controller=navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{
+ const previous=controller;controller=navigator.serviceWorker.controller;
+ if(previous&&controller&&previous!==controller){
+ const notice=document.getElementById("syncUpdateNotice");if(notice)notice.hidden=false;
+ }
+ });
+ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
+ const update=()=>reg.update().catch(()=>{});update();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)update()});
+ window.addEventListener("pageshow",update);window.addEventListener("online",update);
+ }).catch(()=>{});
+}
 
 
 /* V2.1: local calendar and personalised weekly review */
