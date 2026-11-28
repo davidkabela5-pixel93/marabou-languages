@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import worker from "./worker.mjs";
+test("authenticated merge and concurrent revision retry",async()=>{
+ const db=new DatabaseSync(":memory:");for(const f of ["0001_init.sql","0002_devices.sql","0004_progression.sql"])db.exec(readFileSync(new URL("./migrations/"+f,import.meta.url),"utf8"));
+ let conflict=false;
+ const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),first:async()=>db.prepare(sql).get(...args),run:async()=>{if(conflict&&sql.startsWith("UPDATE sync_progress")){conflict=false;db.exec("UPDATE sync_progress SET revision=revision+1 WHERE id=1");}return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}};}});
+ const env={DB:{prepare:wrap},SYNC_ADMIN_TOKEN:"a".repeat(64),SYNC_LIMITER:{limit:async()=>({success:true})}};
+ const call=(path,token,data)=>worker.fetch(new Request("https://example.test/v1/"+path,{method:data===undefined?"GET":"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(data===undefined?{}:{body:JSON.stringify(data)})}),env);
+ const pc=await (await call("devices/bootstrap",env.SYNC_ADMIN_TOKEN,{label:"PC"})).json();
+ const fresh=()=>({schemaVersion:3,done:[],knownCards:[],sessions:[],attempts:[],daily:{}});
+ assert.equal((await call("progression",env.SYNC_ADMIN_TOKEN)).status,401);
+ assert.equal((await call("progression",pc.token)).status,200);
+ assert.equal((await call("progression",pc.token,{...fresh(),daily:{"2026-11-28":-1}})).status,400);
+ const a={...fresh(),done:["a1"]},b={...fresh(),done:["a2"]};
+ assert.equal((await (await call("progression",pc.token,a)).json()).revision,1);
+ conflict=true;const merged=await (await call("progression",pc.token,b)).json();assert.equal(merged.revision,3);assert.deepEqual(merged.progress.done,["a1","a2"]);
+ assert.equal((await (await call("progression",pc.token,b)).json()).revision,3);
+ db.exec("UPDATE sync_devices SET revoked_at=1");assert.equal((await call("progression",pc.token)).status,401);db.close();
+});
