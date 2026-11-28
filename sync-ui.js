@@ -29,7 +29,7 @@ async function synchronize(){
  status(pending?"Progression récupérée. Des changements locaux restent à synchroniser.":"Progression synchronisée · révision "+r.revision);
  $("syncLast").textContent="Dernière synchronisation : "+new Date().toLocaleString("fr-FR");
  try{localStorage.setItem("marabouLastSync",String(Date.now()));}catch{}
- failures=0;$("syncAutoStatus").textContent=pending?"Modifications locales en attente":"Progression à jour";if(pending)schedule();
+ blocked=false;failures=0;$("syncAutoStatus").textContent=pending?"Modifications locales en attente":"Progression à jour";if(pending)schedule();
 }
 $("syncNow").onclick=()=>run(synchronize);
 try{const last=Number(localStorage.getItem("marabouLastSync"));if(last>0&&Number.isFinite(last))$("syncLast").textContent="Dernière synchronisation : "+new Date(last).toLocaleString("fr-FR");}catch{}
