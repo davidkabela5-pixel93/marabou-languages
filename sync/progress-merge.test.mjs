@@ -10,3 +10,5 @@ test("review conflicts deterministic and latest wins",()=>{const a={...fresh(),r
 test("invalid payload rejected",()=>{assert.throws(()=>mergeProgress(fresh(),{...fresh(),daily:{[day]:-1}}));assert.throws(()=>mergeProgress(fresh(),{...fresh(),sessions:[session("x",-1)]}));});
 
 test("three independent devices converge without duplicate sessions",()=>{const a={...fresh(),done:["a1"],sessions:[session("a",60)]},b={...fresh(),done:["a2"],sessions:[session("b",120)]},c={...fresh(),done:["a3"],sessions:[session("c",180),session("a",60)]};const x=mergeProgress(mergeProgress(a,b),c),y=mergeProgress(a,mergeProgress(c,b));assert.deepEqual(x,y);assert.equal(x.daily[day],360);assert.equal(x.sessions.length,3);assert.deepEqual(mergeProgress(x,x),x);});
+
+test("preferences latest update including empty selection wins",()=>{const base={schemaVersion:3,done:[],knownCards:[],sessions:[],attempts:[],daily:{}};const a={...base,preferences:{interests:["Sport"],updatedAt:1}},b={...base,preferences:{interests:[],updatedAt:2}};assert.deepEqual(mergeProgress(a,b).preferences,b.preferences);assert.deepEqual(mergeProgress(b,a).preferences,b.preferences);});
