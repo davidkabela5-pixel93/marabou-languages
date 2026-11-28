@@ -1,6 +1,8 @@
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
 const random=n=>hex(crypto.getRandomValues(new Uint8Array(n)));
 const hash=async s=>hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
+const sixDigits=()=>{const a=new Uint32Array(1);do{crypto.getRandomValues(a);}while(a[0]>=4294000000);return String(a[0]%1000000).padStart(6,"0");};
+const codeDigest=async(code,secret)=>{const enc=new TextEncoder();const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return hex(await crypto.subtle.sign("HMAC",key,enc.encode("pairing:"+code)));};
 const valid=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 async function body(req){
  if(!req.headers.get("Content-Type")?.startsWith("application/json"))throw Error("input");
@@ -18,9 +20,10 @@ export async function deviceRoute(req,env,out,path){
  if(path.endsWith("/me"))return device?out({device}):out({error:"auth"},401);
  if(path==="/v1/pairings"){
  if(!device)return out({error:"auth"},401);
- const code=random(16),expires=now+300000;
- await db.prepare("INSERT INTO sync_pairings(code_hash,issuer_id,expires_at) VALUES(?,?,?)").bind(await hash(code),device.id,expires).run();
- return out({code,expiresAt:expires},201);
+ const expires=now+300000;
+ await db.prepare("DELETE FROM sync_pairings WHERE expires_at<=?").bind(now).run();
+ for(let i=0;i<8;i++){const code=sixDigits();const result=await db.prepare("INSERT OR IGNORE INTO sync_pairings(code_hash,issuer_id,expires_at) VALUES(?,?,?)").bind(await codeDigest(code,env.SYNC_ADMIN_TOKEN),device.id,expires).run();if(result.meta.changes===1)return out({code,expiresAt:expires},201);}
+ return out({error:"unavailable"},503);
  }
  if(path.endsWith("/bootstrap")&&(!valid(token)||await hash(token)!==await hash(env.SYNC_ADMIN_TOKEN)))return out({error:"auth"},401);
  let data;try{data=await body(req);}catch{return out({error:"input"},400);}
@@ -30,8 +33,8 @@ export async function deviceRoute(req,env,out,path){
  const r=await db.prepare("INSERT INTO sync_devices(id,label,token_hash,created_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM sync_devices)").bind(id,label,digest,now).run();
  if(r.meta.changes!==1)return out({error:"already_initialized"},409);
  }else{
- if(typeof data.code!=="string"||!/^[a-f0-9]{32}$/.test(data.code))return out({error:"input"},400);
- const codeHash=await hash(data.code);
+ if(typeof data.code!=="string"||!/^[0-9]{6}$/.test(data.code))return out({error:"input"},400);
+ const codeHash=await codeDigest(data.code,env.SYNC_ADMIN_TOKEN);
  const results=await db.batch([
  db.prepare("UPDATE sync_pairings SET consumed_by=? WHERE code_hash=? AND consumed_by IS NULL AND expires_at>? AND EXISTS (SELECT 1 FROM sync_devices WHERE id=issuer_id AND revoked_at IS NULL)").bind(id,codeHash,now),
  db.prepare("INSERT INTO sync_devices(id,label,token_hash,created_at) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM sync_pairings WHERE code_hash=? AND consumed_by=?)").bind(id,label,digest,now,codeHash,id)

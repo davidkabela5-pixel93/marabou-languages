@@ -13,6 +13,7 @@ test("device bootstrap, pairing, replay rejection and token authentication",asyn
  assert.equal((await call("devices/bootstrap",env.SYNC_ADMIN_TOKEN,{label:"PC"})).status,409);
  assert.equal((await call("devices/me",pc.token)).status,200);
  const pair=await (await call("pairings",pc.token,{})).json();
+ assert.match(pair.code,/^[0-9]{6}$/);
  const second=await call("pairings/redeem","",{label:"iPhone",code:pair.code});assert.equal(second.status,201);const phone=await second.json();
  assert.equal((await call("devices/me",phone.token)).status,200);
  assert.equal((await call("pairings/redeem","",{label:"Replay",code:pair.code})).status,409);
