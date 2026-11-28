@@ -18,5 +18,8 @@ test("authenticated merge and concurrent revision retry",async()=>{
  assert.equal((await (await call("progression",pc.token,a)).json()).revision,1);
  conflict=true;const merged=await (await call("progression",pc.token,b)).json();assert.equal(merged.revision,3);assert.deepEqual(merged.progress.done,["a1","a2"]);
  assert.equal((await (await call("progression",pc.token,b)).json()).revision,3);
+ const oversized=await call("progression",pc.token,{...fresh(),padding:"x".repeat(750001)});assert.equal(oversized.status,413);assert.equal((await (await call("progression",pc.token)).json()).revision,3);
+ const token="c".repeat(64),hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");db.prepare("INSERT INTO sync_devices(id,label,token_hash,created_at) VALUES(?,?,?,?)").run("phone","Phone",hash,Date.now());
+ const concurrent=await Promise.all([call("progression",pc.token,{...fresh(),done:["a3"]}),call("progression",token,{...fresh(),done:["a4"]})]);assert.ok(concurrent.every(r=>r.status===200));assert.deepEqual((await (await call("progression",pc.token)).json()).progress.done,["a1","a2","a3","a4"]);
  assert.ok(db.prepare("SELECT last_sync_at FROM sync_devices").get().last_sync_at>0);db.exec("UPDATE sync_devices SET revoked_at=1");assert.equal((await call("progression",pc.token)).status,401);db.close();
 });

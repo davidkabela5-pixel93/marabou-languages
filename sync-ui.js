@@ -1,15 +1,15 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),key="marabouSyncDevice",base="https://marabou-languages-sync.marabou.workers.dev/v1";
-let saved=null,busy=false,timer=null,autoTimer=null,lastAttempt=0,queued=false,failures=0;
+let blocked=false;let saved=null,busy=false,timer=null,autoTimer=null,lastAttempt=0,queued=false,failures=0;
 const autoKey="marabouSyncAuto";let auto=true;try{auto=localStorage.getItem(autoKey)!=="off";}catch{}
 try{const v=JSON.parse(localStorage.getItem(key));if(v&&/^[a-f0-9]{64}$/.test(v.token)&&typeof v.device?.label==="string")saved=v;}catch{}
 const status=s=>{$("syncStatus").textContent=s;};
 const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function render(){ $("syncContext").textContent=standalone()?"Application installée · stockage propre à cette application":"Navigateur · stockage propre à ce navigateur";$("syncHelp").textContent=saved?"":"Pour récupérer ta progression, synchronise d’abord l’appareil qui la contient, puis génère un code depuis cet appareil et saisis-le ici."; $("syncSetup").hidden=!!saved;$("syncConnected").hidden=!saved;status(saved?"Appareil associé : "+saved.device.label+" (connexion à vérifier)":"Appareil non associé");}
-async function request(path,token,data){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(base+path,{method:data===undefined?"GET":"POST",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{}),signal:ctrl.signal,cache:"no-store",credentials:"omit",redirect:"error"});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(({auth:"Accès refusé",self_revoke:"Utilise un autre appareil pour révoquer celui-ci.",not_found:"Appareil introuvable",input:"Informations invalides",invalid_code:"Code invalide, expiré ou déjà utilisé",already_initialized:"Premier appareil déjà configuré",rate_limit:"Trop de tentatives. Réessaie dans quelques minutes.",too_large:"Progression trop volumineuse. Tes données locales sont conservées.",conflict:"Synchronisation concurrente. Réessaie.",invalid_progress:"Progression incompatible. Tes données locales sont conservées."})[e.error]||"Service indisponible");}return await r.json();}finally{clearTimeout(timeout);}}
-async function run(fn){if(busy)return;busy=true;const buttons=$("syncPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{await fn();}catch(e){status(e.message==="Failed to fetch"||e.name==="AbortError"?"Connexion indisponible. Réessaie en ligne.":e.message);}finally{busy=false;buttons.forEach(b=>b.disabled=false);if(queued)schedule();}}
+async function request(path,token,data){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(base+path,{method:data===undefined?"GET":"POST",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{}),signal:ctrl.signal,cache:"no-store",credentials:"omit",redirect:"error"});if(!r.ok){const e=await r.json().catch(()=>({}));throw Object.assign(Error(({auth:"Accès refusé",self_revoke:"Utilise un autre appareil pour révoquer celui-ci.",not_found:"Appareil introuvable",input:"Informations invalides",invalid_code:"Code invalide, expiré ou déjà utilisé",already_initialized:"Premier appareil déjà configuré",rate_limit:"Trop de tentatives. Réessaie dans quelques minutes.",too_large:"Progression trop volumineuse. Tes données locales sont conservées.",conflict:"Synchronisation concurrente. Réessaie.",invalid_progress:"Progression incompatible. Tes données locales sont conservées."})[e.error]||"Service indisponible"),{code:e.error,httpStatus:r.status});}return await r.json();}finally{clearTimeout(timeout);}}
+async function run(fn){if(busy)return;busy=true;const buttons=$("syncPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{await fn();}catch(e){if(e.httpStatus===401&&saved){blocked=true;queued=false;clearTimeout(autoTimer);$("syncAutoStatus").textContent="Accès refusé · déconnecte puis associe cet appareil.";}status(e.message==="Failed to fetch"||e.name==="AbortError"?"Connexion indisponible. Réessaie en ligne.":e.message);}finally{busy=false;buttons.forEach(b=>b.disabled=false);}}
 function label(){const v=$("syncLabel").value.trim();if(!v)throw Error("Renseigne le nom de cet appareil.");return v;}
-function store(v){if(!/^[a-f0-9]{64}$/.test(v.token)||typeof v.device?.label!=="string")throw Error("Réponse invalide");saved=v;render();try{localStorage.setItem(key,JSON.stringify(v));status("Appareil associé : "+v.device.label);}catch{status("Appareil associé, mais stockage local indisponible. Ne ferme pas cette page.");}}
+function store(v){if(!/^[a-f0-9]{64}$/.test(v.token)||typeof v.device?.label!=="string")throw Error("Réponse invalide");saved=v;blocked=false;render();try{localStorage.setItem(key,JSON.stringify(v));status("Appareil associé : "+v.device.label);}catch{status("Appareil associé, mais stockage local indisponible. Ne ferme pas cette page.");}}
 $("syncBootstrap").onclick=()=>run(async()=>{const name=label(),token=$("syncAdmin").value.trim();$("syncAdmin").value="";if(!/^[a-f0-9]{64}$/.test(token))throw Error("Jeton administrateur invalide.");store(await request("/devices/bootstrap",token,{label:name}));});
 $("syncRedeem").onclick=()=>run(async()=>{const name=label(),code=$("syncCode").value.trim();if(!/^[0-9]{6}$/.test(code))throw Error("Saisis exactement six chiffres.");store(await request("/pairings/redeem",null,{label:name,code}));$("syncCode").value="";});
 $("syncCheck").onclick=()=>run(async()=>{const r=await request("/devices/me",saved.token);status("Connecté : "+r.device.label);});
@@ -54,18 +54,18 @@ async function listDevices(){
 $("syncDevices").onclick=()=>run(listDevices);
 $("syncDisconnect").onclick=()=>run(async()=>{
  if(!confirm("Déconnecter localement ? La progression reste sur cet appareil. Pour invalider son accès serveur, révoque-le depuis un autre appareil."))return;
- localStorage.removeItem(key);localStorage.removeItem("marabouLastSync");saved=null;queued=false;clearTimeout(autoTimer);clearInterval(timer);$("syncDeviceList").replaceChildren();$("syncCodeBox").hidden=true;$("syncGenerated").textContent="";$("syncLast").textContent="";$("syncAutoStatus").textContent="";render();
+ localStorage.removeItem(key);localStorage.removeItem("marabouLastSync");saved=null;blocked=false;queued=false;clearTimeout(autoTimer);clearInterval(timer);$("syncDeviceList").replaceChildren();$("syncCodeBox").hidden=true;$("syncGenerated").textContent="";$("syncLast").textContent="";$("syncAutoStatus").textContent="";render();
 });
 function schedule(delay=2500){
- if(!auto||!saved)return;
+ if(!auto||!saved||blocked)return;
  queued=true;clearTimeout(autoTimer);
  if(!navigator.onLine){$("syncAutoStatus").textContent="Hors connexion · progression conservée";return;}
  if(document.hidden)return;
  autoTimer=setTimeout(()=>{
- if(!auto||!saved||document.hidden||!navigator.onLine)return;
+ if(!auto||!saved||blocked||document.hidden||!navigator.onLine)return;
  if(busy){schedule(2000);return;}
  queued=false;
- run(async()=>{try{await synchronize();}catch(e){failures++;$("syncAutoStatus").textContent="Synchronisation en attente · données locales conservées";if(failures<=3)schedule(Math.min(120000,30000*failures));throw e;}});
+ run(async()=>{try{await synchronize();}catch(e){failures++;$("syncAutoStatus").textContent="Synchronisation en attente · données locales conservées";if(failures<=3&&e.httpStatus!==401&&e.httpStatus!==400&&e.httpStatus!==413)schedule(Math.min(120000,30000*failures));throw e;}});
  },Math.max(delay,15000-(Date.now()-lastAttempt)));
 }
 $("syncAuto").checked=auto;
