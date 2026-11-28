@@ -6,7 +6,7 @@ ALLOWED_ORIGIN = "https://davidkabela5-pixel93.github.io"
 [[d1_databases]]
 binding = "DB"
 database_name = "marabou-languages-sync"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "358e5864-d65f-4992-9a16-105480292917"
 migrations_dir = "migrations"
 [[ratelimits]]
 name = "SYNC_LIMITER"

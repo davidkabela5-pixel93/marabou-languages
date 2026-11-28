@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import worker from "./worker.mjs";
+test("device bootstrap, pairing, replay rejection and token authentication",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./migrations/0002_devices.sql",import.meta.url),"utf8"));
+ const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),first:async()=>db.prepare(sql).get(...args),run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}})});
+ const env={DB:{prepare:wrap,batch:async statements=>{db.exec("BEGIN");try{const r=[];for(const s of statements)r.push(await s.run());db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}},SYNC_ADMIN_TOKEN:"a".repeat(64),SYNC_LIMITER:{limit:async()=>({success:true})}};
+ const call=(path,token,data)=>worker.fetch(new Request("https://example.test/v1/"+path,{method:data===undefined?"GET":"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(data===undefined?{}:{body:JSON.stringify(data)})}),env);
+ assert.equal((await call("devices/bootstrap","bad",{label:"PC"})).status,401);
+ const first=await call("devices/bootstrap",env.SYNC_ADMIN_TOKEN,{label:"PC"});assert.equal(first.status,201);const pc=await first.json();
+ assert.equal((await call("devices/bootstrap",env.SYNC_ADMIN_TOKEN,{label:"PC"})).status,409);
+ assert.equal((await call("devices/me",pc.token)).status,200);
+ const pair=await (await call("pairings",pc.token,{})).json();
+ const second=await call("pairings/redeem","",{label:"iPhone",code:pair.code});assert.equal(second.status,201);const phone=await second.json();
+ assert.equal((await call("devices/me",phone.token)).status,200);
+ assert.equal((await call("pairings/redeem","",{label:"Replay",code:pair.code})).status,409);
+ assert.equal(db.prepare("SELECT count(*) n FROM sync_devices").get().n,2);
+ assert.notEqual(db.prepare("SELECT token_hash FROM sync_devices WHERE id=?").get(pc.device.id).token_hash,pc.token);
+ db.close();
+});
