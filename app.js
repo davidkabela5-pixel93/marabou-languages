@@ -160,7 +160,7 @@ function markCard(){if(!currentCard)return;const sec=Math.round((Date.now()-card
 var activeSpeech;
 function speak(t){if(!t)return;if(!("speechSynthesis"in window)){alert("Synthèse vocale indisponible.");return}const synth=window.speechSynthesis;synth.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="es-ES";u.rate=audioPrefs().rate;const voice=synth.getVoices().find(v=>v.voiceURI===audioPrefs().voice&&v.lang.startsWith("es"))||synth.getVoices().find(v=>v.lang==="es-ES")||synth.getVoices().find(v=>v.lang.startsWith("es"));if(voice)u.voice=voice;activeSpeech=u;u.onerror=e=>{if(!["canceled","interrupted"].includes(e.error))alert("Lecture audio indisponible. Vérifie le volume et les voix espagnoles.")};synth.speak(u);synth.resume()}
 
-function resetProgress(){if(confirm("Effacer la progression V3 et tout son historique ? Cette action est irréversible.")){state=freshState();save();renderCourses();renderCard()}}
+function resetProgress(){if(confirm("Effacer la progression locale ? Cette action est irréversible. Les données cloud éventuelles seront restaurées à la prochaine synchronisation.")){state=freshState();save();renderCourses();renderCard()}}
 renderStats();renderCourses();renderCard();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})}
 
@@ -398,3 +398,6 @@ function finishPlacement(){const answers=quizAnswers.slice(),seconds=Math.round(
 var settingsReturn="home";
 function openSettings(){const active=document.querySelector(".screen.active")?.id||"home";if(active==="settings")return;if(["lesson","practice"].includes(active)&&!confirm("Quitter cette activité ? La séance en cours peut être interrompue."))return;settingsReturn=active==="lesson"?"courses":active==="practice"?"training":active;showScreen("settings");}
 function closeSettings(){showScreen(settingsReturn||"home");}
+
+// Manual cloud synchronization: preserve any activity recorded while the request was in flight.
+window.MarabouProgressSync={snapshot(){const {schemaVersion,done,knownCards,sessions,attempts,daily,reviews,best,quizHistory}=state;return JSON.parse(JSON.stringify({schemaVersion,done,knownCards,sessions,attempts,daily,reviews,best,quizHistory}));},backup(){localStorage.setItem("marabouPreSyncBackup",JSON.stringify(state));},apply(remote){const merged=window.MarabouProgressMerge.mergeProgress(this.snapshot(),remote);const next={...state,...merged,savedAt:Date.now()};const raw=JSON.stringify(next);localStorage.setItem("marabouState",raw);state=next;try{localStorage.setItem("marabouStateBackup",raw)}catch{}renderStats();renderCourses();renderCard();return this.snapshot();}};
