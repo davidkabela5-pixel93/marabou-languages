@@ -10,8 +10,8 @@ function unique(items,id){const m=new Map();for(const x of items){const k=id(x),
 export function validateProgress(v){
  if(!obj(v)||v.schemaVersion!==3||!["done","knownCards","sessions","attempts"].every(k=>Array.isArray(v[k]))||!obj(v.daily))throw Error("invalid_progress");
  if(!v.done.every(x=>str(x)&&/^[ad]\d+$/.test(x))||!v.knownCards.every(x=>str(x)&&/^v\d+$/.test(x)))throw Error("invalid_ids");
- if(!v.sessions.every(s=>obj(s)&&str(s.id)&&s.id.length>0&&date(s.date)&&num(s.seconds)&&str(s.type)&&str(s.title)&&(s.score==null||Number.isFinite(s.score))))throw Error("invalid_sessions");
- if(!v.attempts.every(a=>obj(a)&&str(a.lesson)&&str(a.question)&&typeof a.correct==="boolean"&&str(a.date)))throw Error("invalid_attempts");
+ if(!v.sessions.every(s=>obj(s)&&str(s.id)&&s.id.length>0&&date(s.date)&&num(s.seconds)&&str(s.type)&&str(s.title)&&(s.cardCount===undefined||num(s.cardCount))&&(s.score==null||Number.isFinite(s.score))))throw Error("invalid_sessions");
+ if(!v.attempts.every(a=>obj(a)&&str(a.lesson)&&str(a.question)&&typeof a.correct==="boolean"&&date(a.date)))throw Error("invalid_attempts");
  if(!Object.entries(v.daily).every(([d,n])=>date(d)&&num(n)))throw Error("invalid_daily");
  if(v.reviews!==undefined&&(!obj(v.reviews)||!Object.entries(v.reviews).every(([id,r])=>/^v\d+$/.test(id)&&obj(r)&&num(r.step)&&r.step<=5&&date(r.due)&&num(r.updatedAt))))throw Error("invalid_reviews");
  if(v.quizHistory!==undefined&&(!Array.isArray(v.quizHistory)||!v.quizHistory.every(x=>Array.isArray(x)&&x.every(str))))throw Error("invalid_history");

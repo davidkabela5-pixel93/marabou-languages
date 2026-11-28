@@ -9,3 +9,5 @@ test("reject invalid payload",async()=>assert.equal((await worker.fetch(req("tes
 test("rate limit",async()=>assert.equal((await worker.fetch(req(),{...env,AI_LIMITER:{limit:async()=>({success:false})}})).status,429));
 test("client quota fallback",async()=>assert.deepEqual(await MarabouAI.request({endpoint:"https://worker.example",token:"test",task:"tutor",message:"Hola"},async()=>new Response("",{status:429})),{ok:false,reason:"quota"}));
 test("client success",async()=>assert.deepEqual(await MarabouAI.request({endpoint:"https://worker.example",token:"test",task:"tutor",message:"Hola"},async()=>Response.json({text:"Hola"})),{ok:true,text:"Hola"}));
+
+test("reject foreign origin and oversized body",async()=>{assert.equal((await worker.fetch(new Request("https://worker.example",{method:"POST",headers:{Origin:"https://other.example"}}),env)).status,403);assert.equal((await worker.fetch(req("test",{task:"tutor",level:"A2",message:"x".repeat(9000)}),env)).status,413);});

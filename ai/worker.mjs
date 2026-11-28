@@ -16,7 +16,7 @@ export default {async fetch(req,env){
  }catch{return out({error:"json"},400)}
  if(!body||!["tutor","correction"].includes(body.task)||!["A1","A2"].includes(body.level)||typeof body.message!=="string"||!body.message.trim()||body.message.length>1500)return out({error:"input"},400);
  try{
- const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.GROQ_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:"openai/gpt-oss-120b",max_completion_tokens:700,messages:[{role:"system",content:"Tu es un professeur d'espagnol pour francophones. Niveau "+body.level+". Activité : "+body.task+". Réponds brièvement avec des exemples espagnols et explications françaises. Ne demande aucune donnée personnelle."},{role:"user",content:body.message}]}),signal:AbortSignal.timeout(12000)});
+ const r=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.GROQ_API_KEY,"Content-Type":"application/json"},body:JSON.stringify({model:"openai/gpt-oss-120b",max_completion_tokens:700,messages:[{role:"system",content:"Tu es un professeur d'espagnol pour francophones. Niveau "+body.level+". Activité : "+body.task+". Respecte le format demandé. Exemples espagnols, explications françaises concises. Une seule réponse correcte par QCM. N’invente pas de statistiques. Ne demande aucune donnée personnelle."},{role:"user",content:body.message}]}),signal:AbortSignal.timeout(12000)});
  if(!r.ok)return out({error:"upstream"},r.status===429?429:502);
  const data=await r.json(),answer=data.choices?.[0]?.message?.content;
  return typeof answer==="string"&&answer.trim()?out({text:answer}):out({error:"empty"},502);
