@@ -1,0 +1,20 @@
+// Infrastructure only: no progression endpoints until device authentication and merge are ready.
+const response=(body,status,origin)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin",...(origin?{"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"Authorization","Access-Control-Allow-Methods":"GET, OPTIONS"}:{})}});
+async function equalToken(a,b){const enc=new TextEncoder();const [x,y]=await Promise.all([a,b].map(v=>crypto.subtle.digest("SHA-256",enc.encode(v))));const u=new Uint8Array(x),v=new Uint8Array(y);let diff=0;for(let i=0;i<u.length;i++)diff|=u[i]^v[i];return diff===0;}
+export default {async fetch(req,env){
+ const origin=req.headers.get("Origin");
+ if(origin!==null&&origin!==env.ALLOWED_ORIGIN)return response({error:"origin"},403);
+ const out=(body,status=200)=>response(body,status,origin);
+ const url=new URL(req.url);
+ if(url.pathname!=="/v1/health")return out({error:"not_found"},404);
+ if(req.method==="OPTIONS")return out({});
+ if(req.method!=="GET")return out({error:"method"},405);
+ if(!env.DB||!env.SYNC_LIMITER||!env.SYNC_ADMIN_TOKEN||!/^[a-f0-9]{64}$/.test(env.SYNC_ADMIN_TOKEN))return out({error:"configuration"},503);
+ try{
+ if(!(await env.SYNC_LIMITER.limit({key:"health"})).success)return out({error:"rate_limit"},429);
+ if(!await equalToken(req.headers.get("Authorization")||"","Bearer "+env.SYNC_ADMIN_TOKEN))return out({error:"auth"},401);
+ const row=await env.DB.prepare("SELECT version FROM sync_schema WHERE version = 1").first();
+ if(row?.version!==1)return out({error:"schema"},503);
+ return out({status:"ok",schema:1,api:"v1",progressionEnabled:false});
+ }catch{return out({error:"unavailable"},503);}
+}};

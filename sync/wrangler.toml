@@ -1,0 +1,14 @@
+name = "marabou-languages-sync"
+main = "worker.mjs"
+compatibility_date = "2026-11-28"
+[vars]
+ALLOWED_ORIGIN = "https://davidkabela5-pixel93.github.io"
+[[d1_databases]]
+binding = "DB"
+database_name = "marabou-languages-sync"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+[[ratelimits]]
+name = "SYNC_LIMITER"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }

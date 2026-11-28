@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "./worker.mjs";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+const token="a".repeat(64),origin="https://davidkabela5-pixel93.github.io";
+const env=()=>({ALLOWED_ORIGIN:origin,SYNC_ADMIN_TOKEN:token,SYNC_LIMITER:{limit:async()=>({success:true})},DB:{prepare:()=>({first:async()=>({version:1})})}});
+const request=(e=env(),opts={})=>worker.fetch(new Request("https://sync.example"+(opts.path||"/v1/health"),{method:opts.method||"GET",headers:{Origin:opts.origin||origin,Authorization:opts.auth??"Bearer "+token}}),e);
+test("authenticated health",async()=>{const r=await request();assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:"ok",schema:1,api:"v1",progressionEnabled:false});assert.equal(r.headers.get("Cache-Control"),"no-store");});
+test("reject unauthorized and foreign origin",async()=>{assert.equal((await request(env(),{auth:"bad"})).status,401);assert.equal((await request(env(),{origin:"https://evil.example"})).status,403);});
+test("no progression endpoint or writes",async()=>{assert.equal((await request(env(),{path:"/v1/progression"})).status,404);assert.equal((await request(env(),{method:"POST"})).status,405);});
+test("fail closed on configuration, quota, schema and DB failure",async()=>{assert.equal((await request({...env(),SYNC_ADMIN_TOKEN:""})).status,503);assert.equal((await request({...env(),SYNC_LIMITER:{limit:async()=>({success:false})}})).status,429);assert.equal((await request({...env(),DB:{prepare:()=>({first:async()=>null})}})).status,503);assert.equal((await request({...env(),DB:{prepare:()=>{throw Error("db")}}})).status,503);});
+test("migration is idempotent on SQLite",()=>{const db=new DatabaseSync(":memory:");const sql=readFileSync(new URL("./migrations/0001_init.sql",import.meta.url),"utf8");db.exec(sql);db.exec(sql);assert.equal(db.prepare("SELECT count(*) AS n FROM sync_schema").get().n,1);db.close();});
