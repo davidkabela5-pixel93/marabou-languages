@@ -6,8 +6,8 @@ try{const v=JSON.parse(localStorage.getItem(key));if(v&&/^[a-f0-9]{64}$/.test(v.
 const status=s=>{$("syncStatus").textContent=s;};
 const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function render(){ $("syncContext").textContent=standalone()?"Application installée · stockage propre à cette application":"Navigateur · stockage propre à ce navigateur";$("syncHelp").textContent=saved?"":"Pour récupérer ta progression, synchronise d’abord l’appareil qui la contient, puis génère un code depuis cet appareil et saisis-le ici."; $("syncSetup").hidden=!!saved;$("syncConnected").hidden=!saved;status(saved?"Appareil associé : "+saved.device.label+" (connexion à vérifier)":"Appareil non associé");}
-async function request(path,token,data){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(base+path,{method:data===undefined?"GET":"POST",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{}),signal:ctrl.signal,cache:"no-store",credentials:"omit",redirect:"error"});if(!r.ok){const e=await r.json().catch(()=>({}));throw Object.assign(Error(({auth:"Accès refusé",self_revoke:"Utilise un autre appareil pour révoquer celui-ci.",not_found:"Appareil introuvable",input:"Informations invalides",invalid_code:"Code invalide, expiré ou déjà utilisé",already_initialized:"Premier appareil déjà configuré",rate_limit:"Trop de tentatives. Réessaie dans quelques minutes.",too_large:"Progression trop volumineuse. Tes données locales sont conservées.",conflict:"Synchronisation concurrente. Réessaie.",invalid_progress:"Progression incompatible. Tes données locales sont conservées."})[e.error]||"Service indisponible"),{code:e.error,httpStatus:r.status});}return await r.json();}finally{clearTimeout(timeout);}}
-async function run(fn){if(busy)return;busy=true;const buttons=$("syncPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{await fn();}catch(e){if(e.httpStatus===401&&saved){blocked=true;queued=false;clearTimeout(autoTimer);$("syncAutoStatus").textContent="Accès refusé · déconnecte puis associe cet appareil.";}status(e.message==="Failed to fetch"||e.name==="AbortError"?"Connexion indisponible. Réessaie en ligne.":e.message);}finally{busy=false;buttons.forEach(b=>b.disabled=false);}}
+async function request(path,token,data){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(base+path,{method:data===undefined?"GET":"POST",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{}),signal:ctrl.signal,cache:"no-store",credentials:"omit",redirect:"error"});if(!r.ok){const e=await r.json().catch(()=>({}));throw Object.assign(Error(({auth:"Accès refusé",self_revoke:"Utilise un autre appareil pour révoquer celui-ci.",not_found:"Appareil introuvable",input:"Informations invalides",invalid_code:"Code invalide, expiré ou déjà utilisé",already_initialized:"Premier appareil déjà configuré",rate_limit:"Trop de tentatives. Réessaie dans quelques minutes.",too_large:"Progression trop volumineuse. Tes données locales sont conservées.",conflict:"Synchronisation concurrente. Réessaie.",restore_required:"Une restauration cloud est disponible. Récupère la version restaurée dans les paramètres.",invalid_progress:"Progression incompatible. Tes données locales sont conservées."})[e.error]||"Service indisponible"),{code:e.error,httpStatus:r.status});}return await r.json();}finally{clearTimeout(timeout);}}
+async function run(fn){if(busy)return;busy=true;const buttons=$("syncPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{await fn();}catch(e){if(e.code==="restore_required"){blocked=true;queued=false;clearTimeout(autoTimer);$("syncAutoStatus").textContent="Restauration cloud en attente";}if(e.httpStatus===401&&saved){blocked=true;queued=false;clearTimeout(autoTimer);$("syncAutoStatus").textContent="Accès refusé · déconnecte puis associe cet appareil.";}status(e.message==="Failed to fetch"||e.name==="AbortError"?"Connexion indisponible. Réessaie en ligne.":e.message);}finally{busy=false;buttons.forEach(b=>b.disabled=false);}}
 function label(){const v=$("syncLabel").value.trim();if(!v)throw Error("Renseigne le nom de cet appareil.");return v;}
 function store(v){if(!/^[a-f0-9]{64}$/.test(v.token)||typeof v.device?.label!=="string")throw Error("Réponse invalide");saved=v;blocked=false;render();try{localStorage.setItem(key,JSON.stringify(v));status("Appareil associé : "+v.device.label);}catch{status("Appareil associé, mais stockage local indisponible. Ne ferme pas cette page.");}}
 $("syncBootstrap").onclick=()=>run(async()=>{const name=label(),token=$("syncAdmin").value.trim();$("syncAdmin").value="";if(!/^[a-f0-9]{64}$/.test(token))throw Error("Jeton administrateur invalide.");store(await request("/devices/bootstrap",token,{label:name}));});
@@ -21,7 +21,7 @@ async function synchronize(){
  bridge.backup();
  const snapshot=bridge.snapshot();
  lastAttempt=Date.now();status("Synchronisation en cours…");
- const r=await request("/progression",saved.token,snapshot);
+ const r=await request("/progression",saved.token,{...snapshot,syncEpoch:bridge.epoch()});
  if(!Number.isSafeInteger(r.revision)||r.revision<1)throw Error("Réponse invalide");
  window.MarabouProgressMerge.validateProgress(r.progress);
  const local=bridge.apply(r.progress);
@@ -56,6 +56,28 @@ $("syncDisconnect").onclick=()=>run(async()=>{
  if(!confirm("Déconnecter localement ? La progression reste sur cet appareil. Pour invalider son accès serveur, révoque-le depuis un autre appareil."))return;
  localStorage.removeItem(key);localStorage.removeItem("marabouLastSync");saved=null;blocked=false;queued=false;clearTimeout(autoTimer);clearInterval(timer);$("syncDeviceList").replaceChildren();$("syncCodeBox").hidden=true;$("syncGenerated").textContent="";$("syncLast").textContent="";$("syncAutoStatus").textContent="";render();
 });
+async function adoptCloud(){
+ const bridge=window.MarabouProgressSync;const r=await request("/progression",saved.token);
+ if(!Number.isSafeInteger(r.epoch)||r.epoch<1)throw Error("Aucune restauration cloud disponible.");
+ bridge.backup();localStorage.setItem("marabouPreRestoreBackup",JSON.stringify(bridge.snapshot()));bridge.replace(r.progress,r.epoch);blocked=false;status("Version cloud restaurée · révision "+r.revision);$("syncAutoStatus").textContent="Progression à jour";
+}
+$("syncAdopt").onclick=()=>run(async()=>{if(confirm("Remplacer la progression locale par la version cloud ? Une copie locale sera conservée."))await adoptCloud();});
+async function listBackups(){
+ const r=await request("/backups",saved.token),root=$("syncBackupList");root.replaceChildren();
+ if(!Array.isArray(r.backups))throw Error("Réponse invalide");
+ for(const b of r.backups){
+ const box=document.createElement("div"),title=document.createElement("p"),btn=document.createElement("button");
+ title.textContent="Version "+b.revision+" · "+new Date(b.created_at).toLocaleString("fr-FR");
+ btn.className="secondary full";btn.textContent="Consulter / restaurer";btn.onclick=()=>run(async()=>{
+ const preview=await request("/backups/"+b.revision,saved.token);window.MarabouProgressMerge.validateProgress(preview.progress);
+ if(!confirm("Version "+b.revision+" : "+preview.progress.done.length+" leçons terminées, "+preview.progress.sessions.length+" sessions. Restaurer cette version sur le cloud ? Les autres appareils devront accepter la restauration."))return;
+ const bridge=window.MarabouProgressSync;bridge.backup();localStorage.setItem("marabouPreRestoreBackup",JSON.stringify(bridge.snapshot()));
+ await request("/backups/restore",saved.token,{revision:b.revision,expectedRevision:r.currentRevision});await adoptCloud();await listBackups();
+ });box.append(title,btn);root.append(box);
+ }
+ if(!r.backups.length)root.textContent="Aucune sauvegarde disponible.";
+}
+$("syncBackups").onclick=()=>run(listBackups);
 function schedule(delay=2500){
  if(!auto||!saved||blocked)return;
  queued=true;clearTimeout(autoTimer);

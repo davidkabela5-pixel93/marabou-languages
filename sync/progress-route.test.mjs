@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import worker from "./worker.mjs";
 test("authenticated merge and concurrent revision retry",async()=>{
- const db=new DatabaseSync(":memory:");for(const f of ["0001_init.sql","0002_devices.sql","0004_progression.sql","0005_device_activity.sql","0006_backups.sql"])db.exec(readFileSync(new URL("./migrations/"+f,import.meta.url),"utf8"));
+ const db=new DatabaseSync(":memory:");for(const f of ["0001_init.sql","0002_devices.sql","0004_progression.sql","0005_device_activity.sql","0006_backups.sql","0007_restore_epoch.sql"])db.exec(readFileSync(new URL("./migrations/"+f,import.meta.url),"utf8"));
  let conflict=false;
  const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>{if(conflict&&sql.startsWith("UPDATE sync_progress")){conflict=false;db.exec("UPDATE sync_progress SET revision=revision+1 WHERE id=1");}return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}};}});
  const env={DB:{prepare:wrap},SYNC_ADMIN_TOKEN:"a".repeat(64),SYNC_LIMITER:{limit:async()=>({success:true})}};
@@ -23,5 +23,6 @@ test("authenticated merge and concurrent revision retry",async()=>{
  const concurrent=await Promise.all([call("progression",pc.token,{...fresh(),done:["a3"]}),call("progression",token,{...fresh(),done:["a4"]})]);assert.ok(concurrent.every(r=>r.status===200));assert.deepEqual((await (await call("progression",pc.token)).json()).progress.done,["a1","a2","a3","a4"]);
  const history=await (await call("backups",pc.token)).json();assert.ok(history.backups.length>=3);assert.ok(history.backups.every(b=>!Object.hasOwn(b,"payload")));assert.deepEqual((await (await call("backups/1",pc.token)).json()).progress.done,["a1"]);assert.equal((await call("backups",env.SYNC_ADMIN_TOKEN)).status,401);assert.equal((await call("backups/999",pc.token)).status,404);
  for(let i=0;i<35;i++)assert.equal((await call("progression",pc.token,{...fresh(),done:["a"+(100+i)]})).status,200);assert.equal(db.prepare("SELECT count(*) n FROM sync_backups").get().n,30);
+ const before=await (await call("progression",pc.token)).json();const versions=await (await call("backups",pc.token)).json();const target=versions.backups.at(-1).revision;assert.equal((await call("backups/restore",pc.token,{revision:target,expectedRevision:before.revision-1})).status,409);assert.equal((await call("backups/restore",pc.token,{revision:target,expectedRevision:before.revision})).status,200);assert.equal((await call("progression",token,{...fresh(),done:["a999"]})).status,409);const restored=await (await call("progression",pc.token)).json();assert.equal(restored.epoch,1);assert.deepEqual((await (await call("backups/"+before.revision,pc.token)).json()).progress,before.progress);assert.equal((await call("progression",pc.token,{...restored.progress,syncEpoch:1})).status,200);
  assert.ok(db.prepare("SELECT last_sync_at FROM sync_devices").get().last_sync_at>0);db.exec("UPDATE sync_devices SET revoked_at=1");assert.equal((await call("progression",pc.token)).status,401);db.close();
 });
