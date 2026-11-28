@@ -7,7 +7,17 @@ export default {async fetch(req,env){
  if(req.method==="OPTIONS")return out({});
  if(req.method!=="POST")return out({error:"method"},405);
  if(!env.ACCESS_TOKEN||!env.GROQ_API_KEY||!env.AI_LIMITER)return out({error:"configuration"},503);
- if(!await equalToken(req.headers.get("Authorization")||"","Bearer "+env.ACCESS_TOKEN))return out({error:"auth"},401);
+ const bearer=req.headers.get("Authorization")||"";
+ if(!await equalToken(bearer,"Bearer "+env.ACCESS_TOKEN)){
+  if(!/^Bearer [a-f0-9]{64}$/.test(bearer))return out({error:"auth"},401);
+  try{
+   const r=await fetch("https://marabou-languages-sync.marabou.workers.dev/v1/devices/me",{headers:{Authorization:bearer},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(4000)});
+   if(r.status===401)return out({error:"auth"},401);
+   if(r.status===429)return out({error:"quota"},429);
+   if(!r.ok)return out({error:"unavailable"},503);
+   const data=await r.json();if(typeof data.device?.id!=="string"||!data.device.id)return out({error:"auth"},401);
+  }catch{return out({error:"unavailable"},503);}
+ }
  
  if(!(req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()==="application/json"))return out({error:"content"},415);
  let body;try{
