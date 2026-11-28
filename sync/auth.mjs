@@ -12,12 +12,23 @@ async function body(req){
 }
 export async function deviceRoute(req,env,out,path){
  const db=env.DB,now=Date.now(),bearer=req.headers.get("Authorization")||"",token=bearer.startsWith("Bearer ")?bearer.slice(7):"";
- if(!["/v1/devices/bootstrap","/v1/devices/me","/v1/pairings","/v1/pairings/redeem"].includes(path))return out({error:"not_found"},404);
- if(req.method!==(path.endsWith("/me")?"GET":"POST"))return out({error:"method"},405);
+ if(!["/v1/devices/bootstrap","/v1/devices/me","/v1/devices","/v1/devices/rename","/v1/devices/revoke","/v1/pairings","/v1/pairings/redeem"].includes(path))return out({error:"not_found"},404);
+ if(req.method!==((path.endsWith("/me")||path==="/v1/devices")?"GET":"POST"))return out({error:"method"},405);
  if(!(await env.SYNC_LIMITER.limit({key:"devices:"+ (req.headers.get("CF-Connecting-IP")||"unknown")})).success)return out({error:"rate_limit"},429);
  let device=null;
  if(valid(token))device=await db.prepare("SELECT id,label FROM sync_devices WHERE token_hash=? AND revoked_at IS NULL").bind(await hash(token)).first();
  if(path.endsWith("/me"))return device?out({device}):out({error:"auth"},401);
+ if(["/v1/devices","/v1/devices/rename","/v1/devices/revoke"].includes(path)){
+ if(!device)return out({error:"auth"},401);
+ if(path==="/v1/devices"){const rows=await db.prepare("SELECT id,label,created_at,last_sync_at FROM sync_devices WHERE revoked_at IS NULL ORDER BY created_at,id").all();return out({currentId:device.id,devices:rows.results});}
+ let data;try{data=await body(req);}catch{return out({error:"input"},400);}
+ if(typeof data?.id!=="string"||data.id.length>64)return out({error:"input"},400);
+ if(path.endsWith("/rename")){
+ if(typeof data.label!=="string"||!data.label.trim()||data.label.length>60)return out({error:"input"},400);
+ const r=await db.prepare("UPDATE sync_devices SET label=? WHERE id=? AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM sync_devices WHERE id=? AND revoked_at IS NULL)").bind(data.label.trim(),data.id,device.id).run();return r.meta.changes?out({ok:true}):out({error:"not_found"},404);}
+ if(data.id===device.id)return out({error:"self_revoke"},409);
+ const r=await db.prepare("UPDATE sync_devices SET revoked_at=? WHERE id=? AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM sync_devices WHERE id=? AND revoked_at IS NULL)").bind(now,data.id,device.id).run();return r.meta.changes?out({ok:true}):out({error:"not_found"},404);
+ }
  if(path==="/v1/pairings"){
  if(!device)return out({error:"auth"},401);
  const expires=now+300000;

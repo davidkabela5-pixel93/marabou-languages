@@ -6,7 +6,7 @@ try{const v=JSON.parse(localStorage.getItem(key));if(v&&/^[a-f0-9]{64}$/.test(v.
 const status=s=>{$("syncStatus").textContent=s;};
 const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function render(){ $("syncContext").textContent=standalone()?"Application installée · stockage propre à cette application":"Navigateur · stockage propre à ce navigateur";$("syncHelp").textContent=saved?"":"Pour récupérer ta progression, synchronise d’abord l’appareil qui la contient, puis génère un code depuis cet appareil et saisis-le ici."; $("syncSetup").hidden=!!saved;$("syncConnected").hidden=!saved;status(saved?"Appareil associé : "+saved.device.label+" (connexion à vérifier)":"Appareil non associé");}
-async function request(path,token,data){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(base+path,{method:data===undefined?"GET":"POST",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{}),signal:ctrl.signal,cache:"no-store",credentials:"omit",redirect:"error"});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(({auth:"Accès refusé",invalid_code:"Code invalide, expiré ou déjà utilisé",already_initialized:"Premier appareil déjà configuré",rate_limit:"Trop de tentatives. Réessaie dans quelques minutes.",too_large:"Progression trop volumineuse. Tes données locales sont conservées.",conflict:"Synchronisation concurrente. Réessaie.",invalid_progress:"Progression incompatible. Tes données locales sont conservées."})[e.error]||"Service indisponible");}return await r.json();}finally{clearTimeout(timeout);}}
+async function request(path,token,data){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(base+path,{method:data===undefined?"GET":"POST",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{}),signal:ctrl.signal,cache:"no-store",credentials:"omit",redirect:"error"});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(({auth:"Accès refusé",self_revoke:"Utilise un autre appareil pour révoquer celui-ci.",not_found:"Appareil introuvable",input:"Informations invalides",invalid_code:"Code invalide, expiré ou déjà utilisé",already_initialized:"Premier appareil déjà configuré",rate_limit:"Trop de tentatives. Réessaie dans quelques minutes.",too_large:"Progression trop volumineuse. Tes données locales sont conservées.",conflict:"Synchronisation concurrente. Réessaie.",invalid_progress:"Progression incompatible. Tes données locales sont conservées."})[e.error]||"Service indisponible");}return await r.json();}finally{clearTimeout(timeout);}}
 async function run(fn){if(busy)return;busy=true;const buttons=$("syncPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{await fn();}catch(e){status(e.message==="Failed to fetch"||e.name==="AbortError"?"Connexion indisponible. Réessaie en ligne.":e.message);}finally{busy=false;buttons.forEach(b=>b.disabled=false);if(queued)schedule();}}
 function label(){const v=$("syncLabel").value.trim();if(!v)throw Error("Renseigne le nom de cet appareil.");return v;}
 function store(v){if(!/^[a-f0-9]{64}$/.test(v.token)||typeof v.device?.label!=="string")throw Error("Réponse invalide");saved=v;render();try{localStorage.setItem(key,JSON.stringify(v));status("Appareil associé : "+v.device.label);}catch{status("Appareil associé, mais stockage local indisponible. Ne ferme pas cette page.");}}
@@ -37,6 +37,24 @@ $("syncRefresh").onclick=()=>run(async()=>{
  if(!navigator.onLine)throw Error("Connecte-toi à Internet pour actualiser.");
  if("serviceWorker" in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update();}
  const url=new URL(location.href);url.searchParams.set("refresh",String(Date.now()));location.replace(url.href);
+});
+async function listDevices(){
+ const r=await request("/devices",saved.token);if(!Array.isArray(r.devices))throw Error("Réponse invalide");
+ const root=$("syncDeviceList");root.replaceChildren();
+ for(const d of r.devices){
+ const current=d.id===r.currentId,box=document.createElement("div"),title=document.createElement("strong"),date=document.createElement("p");
+ title.textContent=d.label+(current?" · Cet appareil":"");date.className="muted";date.textContent=d.last_sync_at?"Dernière synchronisation : "+new Date(d.last_sync_at).toLocaleString("fr-FR"):"Dernière synchronisation non enregistrée";
+ const name=document.createElement("input");name.value=d.label;name.maxLength=60;name.setAttribute("aria-label","Nouveau nom de "+d.label);
+ const rename=document.createElement("button");rename.className="secondary full";rename.textContent="Renommer";rename.onclick=()=>run(async()=>{await request("/devices/rename",saved.token,{id:d.id,label:name.value.trim()});if(current){saved.device.label=name.value.trim();localStorage.setItem(key,JSON.stringify(saved));render();}await listDevices();});
+ box.append(title,date,name,rename);
+ if(!current){const revoke=document.createElement("button");revoke.className="secondary full";revoke.textContent="Révoquer";revoke.onclick=()=>{if(confirm("Révoquer "+d.label+" ? Sa progression locale sera conservée."))run(async()=>{await request("/devices/revoke",saved.token,{id:d.id});await listDevices();});};box.append(revoke);}
+ root.append(box);
+ }
+}
+$("syncDevices").onclick=()=>run(listDevices);
+$("syncDisconnect").onclick=()=>run(async()=>{
+ if(!confirm("Déconnecter localement ? La progression reste sur cet appareil. Pour invalider son accès serveur, révoque-le depuis un autre appareil."))return;
+ localStorage.removeItem(key);localStorage.removeItem("marabouLastSync");saved=null;queued=false;clearTimeout(autoTimer);clearInterval(timer);$("syncDeviceList").replaceChildren();$("syncCodeBox").hidden=true;$("syncGenerated").textContent="";$("syncLast").textContent="";$("syncAutoStatus").textContent="";render();
 });
 function schedule(delay=2500){
  if(!auto||!saved)return;

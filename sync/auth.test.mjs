@@ -6,7 +6,8 @@ import worker from "./worker.mjs";
 test("device bootstrap, pairing, replay rejection and token authentication",async()=>{
  const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./migrations/0002_devices.sql",import.meta.url),"utf8"));
  db.exec(readFileSync(new URL("./migrations/0003_pairing_budget.sql",import.meta.url),"utf8"));
- const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),first:async()=>db.prepare(sql).get(...args),run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}})});
+ db.exec(readFileSync(new URL("./migrations/0005_device_activity.sql",import.meta.url),"utf8"));
+ const wrap=(sql,args=[])=>({bind:(...a)=>wrap(sql,a),first:async()=>db.prepare(sql).get(...args),all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>({meta:{changes:Number(db.prepare(sql).run(...args).changes)}})});
  const env={DB:{prepare:wrap,batch:async statements=>{db.exec("BEGIN");try{const r=[];for(const s of statements)r.push(await s.run());db.exec("COMMIT");return r;}catch(e){db.exec("ROLLBACK");throw e;}}},SYNC_ADMIN_TOKEN:"a".repeat(64),SYNC_LIMITER:{limit:async()=>({success:true})}};
  const call=(path,token,data)=>worker.fetch(new Request("https://example.test/v1/"+path,{method:data===undefined?"GET":"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(data===undefined?{}:{body:JSON.stringify(data)})}),env);
  assert.equal((await call("devices/bootstrap","bad",{label:"PC"})).status,401);
@@ -32,5 +33,13 @@ test("device bootstrap, pairing, replay rejection and token authentication",asyn
  const expired=await (await call("pairings",pc.token,{})).json();
  db.prepare("UPDATE sync_pairings SET expires_at=0 WHERE consumed_by IS NULL").run();
  assert.equal((await call("pairings/redeem","",{label:"Expired",code:expired.code})).status,409);
+ const list=await (await call("devices",pc.token)).json();assert.equal(list.currentId,pc.device.id);assert.equal(list.devices.length,3);assert.ok(list.devices.every(d=>!Object.hasOwn(d,"token_hash")));
+ assert.equal((await call("devices","bad")).status,401);
+ assert.equal((await call("devices/rename",pc.token,{id:phone.device.id,label:"iPhone PWA"})).status,200);
+ assert.equal((await (await call("devices/me",phone.token)).json()).device.label,"iPhone PWA");
+ assert.equal((await call("devices/revoke",pc.token,{id:pc.device.id})).status,409);
+ assert.equal((await call("devices/revoke",pc.token,{id:phone.device.id})).status,200);
+ assert.equal((await call("devices/me",phone.token)).status,401);
+ assert.equal((await call("devices/rename",phone.token,{id:pc.device.id,label:"bad"})).status,401);
  db.close();
 });
