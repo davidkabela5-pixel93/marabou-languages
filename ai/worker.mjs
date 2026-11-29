@@ -11,7 +11,7 @@ export default {async fetch(req,env){
  if(!await equalToken(bearer,"Bearer "+env.ACCESS_TOKEN)){
   if(!/^Bearer [a-f0-9]{64}$/.test(bearer))return out({error:"auth"},401);
   try{
-   const r=await fetch("https://marabou-languages-sync.marabou.workers.dev/v1/devices/me",{headers:{Authorization:bearer},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(4000)});
+   const r=await env.SYNC_SERVICE.fetch(new Request("https://sync.internal/v1/devices/me",{headers:{Authorization:bearer},signal:AbortSignal.timeout(4000)}));
    if(r.status===401)return out({error:"auth"},401);
    if(r.status===429)return out({error:"quota"},429);
    if(!r.ok)return out({error:"unavailable"},503);
