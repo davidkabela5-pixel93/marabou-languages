@@ -20,6 +20,8 @@ async function synchronize(){
  if(!bridge||!window.MarabouProgressMerge)throw Error("Actualise l’application.");
  bridge.backup();
  const snapshot=bridge.snapshot();
+ const bytes=new TextEncoder().encode(JSON.stringify({...snapshot,syncEpoch:bridge.epoch()})).length;
+ const volume=$("syncVolume");if(volume)volume.textContent="Progression : "+Math.round(bytes/1000)+" / 750 Ko"+(bytes>=600000?" · Attention : limite proche. Exporte ta progression.":"");
  lastAttempt=Date.now();status("Synchronisation en cours…");
  const r=await request("/progression",saved.token,{...snapshot,syncEpoch:bridge.epoch()});
  if(!Number.isSafeInteger(r.revision)||r.revision<1)throw Error("Réponse invalide");
