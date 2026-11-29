@@ -113,8 +113,12 @@ button,input,select,textarea{font-family:inherit}button{cursor:pointer}button:di
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Final pre-release polish: Spanish flag gradient and mobile-only glass navigation. */
-.hero{background:linear-gradient(90deg,rgba(49,4,13,.83) 0%,rgba(55,8,12,.69) 40%,rgba(48,9,10,.38) 70%,rgba(48,9,10,.10) 100%),linear-gradient(180deg,#c51b32 0%,#b51c2d 22%,#eeb32c 43%,#ffd34d 57%,#c41f32 79%,#a91228 100%);border-color:#f5c34b66;color:#fff;box-shadow:0 18px 40px #0005,inset 0 1px #ffffff30}
-.hero::after{display:none}.hero-copy{max-width:100%;width:100%;text-shadow:0 1px 5px #300a12b3}.hero .eyebrow{color:#ffe5a0}.hero p:last-child{color:#fff5e8;max-width:36em}.hero h1{color:#fff}
+.hero{background:linear-gradient(180deg,#aa1025 0%,#d51e36 23%,#ffc83d 26%,#ffe075 49%,#f6b91e 74%,#c71a30 77%,#9e1026 100%);border-color:#f8cb6266;color:#fff;box-shadow:0 18px 40px #0005,inset 0 1px #ffffff50;isolation:isolate;min-height:230px}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(112deg,transparent 28%,#fff5b42e 43%,transparent 55%,#7d0b2426 72%,#fff4c72b 87%),repeating-linear-gradient(125deg,transparent 0px,transparent 65px,#ffffff0b 66px,transparent 68px);mix-blend-mode:soft-light}
+.hero::after{display:block;animation:none;inset:0;width:auto;height:auto;border-radius:inherit;z-index:-1;background:radial-gradient(ellipse at 86% 38%,#fff7c43d,transparent 48%),linear-gradient(100deg,#5b0a1830,transparent 65%);pointer-events:none}
+.hero-copy{width:fit-content;max-width:100%;padding:15px 19px;border-radius:18px;background:linear-gradient(135deg,#300a18e8,#42101bd9);border:1px solid #fff3cc38;box-shadow:0 8px 26px #420b2430,inset 0 1px #ffffff20;text-shadow:none}
+.hero .eyebrow{color:#ffe29a}.hero p:last-child{color:#fff5e8;max-width:32em}.hero h1{color:#fff}
+@media(max-width:649px){.hero{min-height:230px;padding:18px 14px}.hero-copy{padding:12px 14px;max-width:92%}.hero p:last-child{font-size:13px}}
 @media(max-width:649px){
  .tabbar{background:rgba(38,25,30,.82);border:1px solid rgba(255,239,222,.30);border-radius:29px;box-shadow:0 10px 30px #0006,inset 0 1px 0 #ffffff35,inset 0 -1px 0 #ffffff10;isolation:isolate}
  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabbar{background:linear-gradient(160deg,rgba(255,235,215,.15),rgba(255,255,255,.035) 48%,rgba(255,200,120,.09)),rgba(30,20,26,.42);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}}
