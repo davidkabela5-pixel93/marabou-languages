@@ -45,8 +45,8 @@
     const now = new Date();
     const hour = now.getHours();
     document.getElementById('homeGreeting').textContent =
-      hour >= 5 && hour < 12 ? '¡Buenos días!' :
-      hour >= 12 && hour < 20 ? '¡Buenas tardes!' : '¡Buenas noches!';
+      hour >= 5 && hour < 12 ? 'Buenos días David' :
+      hour >= 12 && hour < 20 ? 'Buenas tardes David' : 'Buenas noches David';
     const clock = document.getElementById('homeClock');
     clock.textContent = new Intl.DateTimeFormat('es-ES', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(now);
     clock.dateTime = clock.textContent;
