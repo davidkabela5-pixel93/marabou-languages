@@ -27,3 +27,70 @@ for(const code of [401,503])test("sync failure "+code+" preserves local progress
  await page.addInitScript(status=>{localStorage.setItem("marabouSyncAuto","off");localStorage.setItem("marabouSyncDevice",JSON.stringify({device:{id:"pc",label:"PC"},token:"b".repeat(64)}));const original=window.fetch;window.fetch=async(url,opts)=>String(url).endsWith("/v1/progression")?new Response(JSON.stringify({error:status===401?"auth":"unavailable"}),{status}):original(url,opts);},code);
  await page.goto("/");await page.evaluate(()=>{state.done=["a1"];save();});await page.getByRole("button",{name:"Paramètres",exact:true}).click();await page.locator("#syncNow").click();await expect(page.locator("#syncStatus")).toContainText(code===401?"Accès refusé":"Service indisponible");expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("marabouState")).done)).toEqual(["a1"]);expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("marabouPreSyncBackup")).done)).toEqual(["a1"]);
 });
+
+test("Safari preparation syncs cloud and stores only an expiring pairing code in a first-party cookie",async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem("marabouSyncAuto","off");
+  localStorage.setItem("marabouSyncDevice",JSON.stringify({device:{id:"safari",label:"Safari"},token:"b".repeat(64)}));
+  const original=window.fetch;
+  window.fetch=async(url,opts)=>{
+   const p=String(url);
+   if(p.endsWith("/v1/progression")){const sent=JSON.parse(opts.body);return new Response(JSON.stringify({revision:2,progress:sent}),{status:200});}
+   if(p.endsWith("/v1/pairings"))return new Response(JSON.stringify({code:"048271",expiresAt:Date.now()+300000}),{status:201});
+   return original(url,opts);
+  };
+ });
+ await page.goto("/");
+ await page.evaluate(()=>{state.done=["a1"];save();});
+ await page.getByRole("button",{name:"Paramètres",exact:true}).click();
+ await page.locator("#syncPrepareInstall").click();
+ await expect(page.locator("#syncStatus")).toContainText("Transfert préparé");
+ await expect(page.locator("#syncGenerated")).toHaveText("048271");
+ const values=await page.evaluate(()=>({cookie:document.cookie,cloud:JSON.parse(localStorage.getItem("marabouState")).done}));
+ expect(values.cookie).toMatch(/marabouInstallOnce=048271\.[0-9]{13}/);
+ expect(values.cookie).not.toContain("b".repeat(64));
+ expect(values.cloud).toContain("a1");
+});
+
+test("new iPhone PWA recovers Safari learning progress automatically from copied cookie",async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,"standalone",{value:true,configurable:true});
+  localStorage.setItem("marabouSyncAuto","off");
+  document.cookie="marabouInstallOnce=048271."+(Date.now()+300000)+"; Path=/; SameSite=Strict";
+  const original=window.fetch;
+  window.fetch=async(url,opts)=>{
+   const p=String(url);
+   if(p.endsWith("/v1/pairings/redeem"))return new Response(JSON.stringify({device:{id:"iphone",label:"iPhone · Application"},token:"c".repeat(64)}),{status:201});
+   if(p.endsWith("/v1/progression")){
+    const sent=JSON.parse(opts.body);
+    const progress={...sent,done:[...new Set([...sent.done,"a1","a2"])]};
+    return new Response(JSON.stringify({revision:5,progress}),{status:200});
+   }
+   return original(url,opts);
+  };
+ });
+ await page.goto("/");
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("marabouState")||"{}").done||[]),{timeout:10000}).toContain("a2");
+ await expect(page.locator("#installRecoveryStatus")).toContainText("récupérée");
+ const recovered=await page.evaluate(()=>({
+  saved:JSON.parse(localStorage.getItem("marabouSyncDevice")||"null"),
+  cookie:document.cookie,
+  backup:JSON.parse(localStorage.getItem("marabouPreSyncBackup")||"null")
+ }));
+ expect(recovered.saved.device.id).toBe("iphone");
+ expect(recovered.cookie).not.toContain("marabouInstallOnce");
+ expect(recovered.backup.done).toEqual([]);
+});
+
+test("expired install cookie does not connect or overwrite a fresh app",async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,"standalone",{value:true,configurable:true});
+  localStorage.setItem("marabouSyncAuto","off");
+  document.cookie="marabouInstallOnce=048271."+(Date.now()-1000)+"; Path=/; SameSite=Strict";
+ });
+ await page.goto("/");
+ await expect(page.locator("#syncConnected")).toBeHidden();
+ expect(await page.evaluate(()=>localStorage.getItem("marabouSyncDevice"))).toBeNull();
+ await page.getByRole("button",{name:"Paramètres",exact:true}).click();
+ await expect(page.locator("#syncPasteCode")).toBeVisible();
+});

@@ -1,19 +1,83 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),key="marabouSyncDevice",base="https://marabou-languages-sync.marabou.workers.dev/v1";
 let blocked=false;let saved=null,busy=false,timer=null,autoTimer=null,lastAttempt=0,queued=false,failures=0;
-const autoKey="marabouSyncAuto";let auto=true;try{auto=localStorage.getItem(autoKey)!=="off";}catch{}
+const autoKey="marabouSyncAuto",installCookie="marabouInstallOnce",installPath=new URL("./",location.href).pathname;
+let recovering=false;
+function clearInstallCookie(){document.cookie=installCookie+"=; Max-Age=0; Path="+installPath+"; SameSite=Strict"+(location.protocol==="https:"?"; Secure":"");}
+function readInstallCookie(){
+ const raw=document.cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(installCookie+"="));
+ if(!raw)return null;
+ const match=/^([0-9]{6})\.([0-9]{13})$/.exec(raw.slice(installCookie.length+1));
+ if(!match||Number(match[2])<=Date.now()){clearInstallCookie();return null;}
+ return {code:match[1],expiresAt:Number(match[2])};
+}
+function writeInstallCookie(r){
+ const life=Math.min(300,Math.max(1,Math.floor((r.expiresAt-Date.now())/1000)));
+ document.cookie=installCookie+"="+r.code+"."+r.expiresAt+"; Max-Age="+life+"; Path="+installPath+"; SameSite=Strict"+(location.protocol==="https:"?"; Secure":"");
+ return readInstallCookie()?.code===r.code;
+}
+function notice(s){const root=$("installRecoveryStatus");if(root){root.hidden=!s;root.textContent=s;}}
+let auto=true;try{auto=localStorage.getItem(autoKey)!=="off";}catch{}
 try{const v=JSON.parse(localStorage.getItem(key));if(v&&/^[a-f0-9]{64}$/.test(v.token)&&typeof v.device?.label==="string")saved=v;}catch{}
 const status=s=>{$("syncStatus").textContent=s;};
 const standalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-function render(){ $("syncContext").textContent=standalone()?"Application installée · stockage propre à cette application":"Navigateur · stockage propre à ce navigateur";$("syncHelp").textContent=saved?"":"Pour récupérer ta progression, synchronise d’abord l’appareil qui la contient, puis génère un code depuis cet appareil et saisis-le ici."; $("syncSetup").hidden=!!saved;$("syncConnected").hidden=!saved;status(saved?"Appareil associé : "+saved.device.label+" (connexion à vérifier)":"Appareil non associé");}
+function render(){
+ $("syncContext").textContent=standalone()?"Application installée · stockage propre à cette application":"Navigateur · stockage propre à ce navigateur";
+ $("syncHelp").textContent=saved?"":standalone()?"Si tu as préparé l'installation dans Safari, la récupération se lance automatiquement. Sinon, colle le code d'association généré dans Safari ou depuis ton PC.":"Pour récupérer ta progression, synchronise d’abord l’appareil qui la contient, puis génère un code depuis cet appareil et saisis-le ici.";
+ $("syncSetup").hidden=!!saved;$("syncConnected").hidden=!saved;
+ $("syncPrepareInstallWrap").hidden=!saved||standalone();
+ $("syncPasteCode").hidden=!standalone();
+ if(standalone()&&!$("syncLabel").value)$("syncLabel").value="iPhone · Application";
+ status(saved?"Appareil associé : "+saved.device.label+" (connexion à vérifier)":"Appareil non associé");
+}
 async function request(path,token,data){const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),12000);try{const r=await fetch(base+path,{method:data===undefined?"GET":"POST",headers:{...(token?{Authorization:"Bearer "+token}:{}),...(data!==undefined?{"Content-Type":"application/json"}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{}),signal:ctrl.signal,cache:"no-store",credentials:"omit",redirect:"error"});if(!r.ok){const e=await r.json().catch(()=>({}));throw Object.assign(Error(({auth:"Accès refusé",self_revoke:"Utilise un autre appareil pour révoquer celui-ci.",not_found:"Appareil introuvable",input:"Informations invalides",invalid_code:"Code invalide, expiré ou déjà utilisé",already_initialized:"Premier appareil déjà configuré",rate_limit:"Trop de tentatives. Réessaie dans quelques minutes.",too_large:"Progression trop volumineuse. Tes données locales sont conservées.",conflict:"Synchronisation concurrente. Réessaie.",restore_required:"Une restauration cloud est disponible. Récupère la version restaurée dans les paramètres.",invalid_progress:"Progression incompatible. Tes données locales sont conservées."})[e.error]||"Service indisponible"),{code:e.error,httpStatus:r.status});}return await r.json();}finally{clearTimeout(timeout);}}
 async function run(fn){if(busy)return;busy=true;const buttons=$("syncPanel").querySelectorAll("button");buttons.forEach(b=>b.disabled=true);try{await fn();}catch(e){if(e.code==="restore_required"){blocked=true;queued=false;clearTimeout(autoTimer);$("syncAutoStatus").textContent="Restauration cloud en attente";}if(e.httpStatus===401&&saved){blocked=true;queued=false;clearTimeout(autoTimer);$("syncAutoStatus").textContent="Accès refusé · déconnecte puis associe cet appareil.";}status(e.message==="Failed to fetch"||e.name==="AbortError"?"Connexion indisponible. Réessaie en ligne.":e.message);}finally{busy=false;buttons.forEach(b=>b.disabled=false);}}
 function label(){const v=$("syncLabel").value.trim();if(!v)throw Error("Renseigne le nom de cet appareil.");return v;}
 function store(v){if(!/^[a-f0-9]{64}$/.test(v.token)||typeof v.device?.label!=="string")throw Error("Réponse invalide");saved=v;blocked=false;render();try{localStorage.setItem(key,JSON.stringify(v));window.dispatchEvent(new Event("marabou-device-changed"));status("Appareil associé : "+v.device.label);}catch{status("Appareil associé, mais stockage local indisponible. Ne ferme pas cette page.");}}
 $("syncBootstrap").onclick=()=>run(async()=>{const name=label(),token=$("syncAdmin").value.trim();$("syncAdmin").value="";if(!/^[a-f0-9]{64}$/.test(token))throw Error("Jeton administrateur invalide.");store(await request("/devices/bootstrap",token,{label:name}));});
-$("syncRedeem").onclick=()=>run(async()=>{const name=label(),code=$("syncCode").value.trim();if(!/^[0-9]{6}$/.test(code))throw Error("Saisis exactement six chiffres.");store(await request("/pairings/redeem",null,{label:name,code}));$("syncCode").value="";});
+async function redeem(code){
+ const name=label();
+ if(!/^[0-9]{6}$/.test(code))throw Error("Saisis exactement six chiffres.");
+ store(await request("/pairings/redeem",null,{label:name,code}));
+ $("syncCode").value="";
+ await synchronize();
+}
+$("syncRedeem").onclick=()=>run(async()=>redeem($("syncCode").value.trim()));
+$("syncPasteCode").onclick=()=>run(async()=>{
+ if(!navigator.clipboard?.readText)throw Error("Le presse-papiers n'est pas accessible. Colle le code manuellement.");
+ const code=(await navigator.clipboard.readText()).trim();
+ if(!/^[0-9]{6}$/.test(code))throw Error("Le presse-papiers ne contient pas un code à six chiffres.");
+ await redeem(code);
+});
 $("syncCheck").onclick=()=>run(async()=>{const r=await request("/devices/me",saved.token);status("Connecté : "+r.device.label);});
-$("syncPair").onclick=()=>run(async()=>{const r=await request("/pairings",saved.token,{});if(!/^[0-9]{6}$/.test(r.code)||!Number.isFinite(r.expiresAt))throw Error("Réponse invalide");clearInterval(timer);$("syncGenerated").textContent=r.code;$("syncCodeBox").hidden=false;function tick(){const n=Math.max(0,Math.ceil((r.expiresAt-Date.now())/1000));$("syncExpiry").textContent=n?"Expire dans "+Math.floor(n/60)+":"+String(n%60).padStart(2,"0"):"Code expiré";if(!n){clearInterval(timer);$("syncGenerated").textContent="";}}tick();timer=setInterval(tick,1000);});
+function displayPairing(r){
+ if(!/^[0-9]{6}$/.test(r.code)||!Number.isFinite(r.expiresAt)||r.expiresAt<=Date.now()||r.expiresAt>Date.now()+305000)throw Error("Réponse invalide");
+ clearInterval(timer);$("syncGenerated").textContent=r.code;$("syncCodeBox").hidden=false;
+ function tick(){
+  const n=Math.max(0,Math.ceil((r.expiresAt-Date.now())/1000));
+  $("syncExpiry").textContent=n?"Expire dans "+Math.floor(n/60)+":"+String(n%60).padStart(2,"0"):"Code expiré";
+  if(!n){clearInterval(timer);$("syncGenerated").textContent="";}
+ }
+ tick();timer=setInterval(tick,1000);
+}
+$("syncPair").onclick=()=>run(async()=>displayPairing(await request("/pairings",saved.token,{})));
+$("syncPrepareInstall").onclick=()=>run(async()=>{
+ if(standalone())throw Error("Ouvre Marabou Languages dans Safari avant d'ajouter l'icône.");
+ if(!saved)throw Error("Associe d'abord Safari au cloud.");
+ // Upload and merge Safari's local learning data BEFORE issuing the one-time transfer.
+ await synchronize();
+ const r=await request("/pairings",saved.token,{});
+ displayPairing(r);
+ const copied=writeInstallCookie(r);
+ status(copied?"Transfert préparé. Ajoute maintenant Marabou à l'écran d'accueil depuis Safari (moins de 5 minutes).":"Impossible d'enregistrer le transfert automatique. Utilise le code affiché.");
+ $("syncInstallGuide").textContent=copied?"Dans Safari : Partager → Sur l'écran d'accueil → Ajouter. À la première ouverture, la nouvelle icône récupérera automatiquement ta progression. Si iOS ne transfère pas le cookie, colle le code ci-dessous dans Paramètres.":"Le code ci-dessous reste utilisable manuellement dans la nouvelle icône.";
+});
+$("syncCopyCode").onclick=async()=>{
+ const code=$("syncGenerated").textContent;
+ if(!/^[0-9]{6}$/.test(code))return;
+ try{await navigator.clipboard.writeText(code);status("Code copié. Il peut être collé dans la nouvelle application.");}
+ catch{status("Copie manuellement les six chiffres affichés.");}
+};
 async function synchronize(){
  if(!saved){$("syncLabel").focus();throw Error("Associe cette application avec un code généré depuis Safari ou ton PC.");}
  const bridge=window.MarabouProgressSync;
@@ -80,6 +144,25 @@ async function listBackups(){
  if(!r.backups.length)root.textContent="Aucune sauvegarde disponible.";
 }
 $("syncBackups").onclick=()=>run(listBackups);
+async function recoverInstallation(){
+ if(recovering||saved||!standalone())return;
+ const transfer=readInstallCookie();if(!transfer)return;
+ if(!navigator.onLine){notice("Connexion nécessaire pour récupérer la progression Safari. Tes données locales sont conservées.");return;}
+ recovering=true;notice("Récupération sécurisée de ta progression Safari…");
+ try{
+  const result=await request("/pairings/redeem",null,{label:"iPhone · Application",code:transfer.code});
+  // Persist the new device before fetching data: if sync fails, pairing is not lost.
+  store(result);clearInstallCookie();
+  await synchronize();
+  notice("Progression Safari récupérée. Tu peux reprendre ton apprentissage.");
+ }catch(e){
+  if(e.code==="invalid_code"||e.httpStatus===409)clearInstallCookie();
+  const message=saved?"Appareil associé, mais synchronisation à reprendre dans Paramètres.":"Transfert automatique indisponible. Dans Paramètres, associe l'appareil avec le code Safari.";
+  notice(message);
+  status(e.message==="Failed to fetch"||e.name==="AbortError"?"Connexion indisponible. Réessaie en ligne.":e.message);
+  if(saved&&auto)schedule(30000);
+ }finally{recovering=false;}
+}
 function schedule(delay=2500){
  if(!auto||!saved||blocked)return;
  queued=true;clearTimeout(autoTimer);
@@ -95,8 +178,8 @@ function schedule(delay=2500){
 $("syncAuto").checked=auto;
 $("syncAuto").onchange=()=>{auto=$("syncAuto").checked;try{localStorage.setItem(autoKey,auto?"on":"off");}catch{}if(auto){failures=0;schedule();}else{clearTimeout(autoTimer);queued=false;$("syncAutoStatus").textContent="Synchronisation automatique désactivée";}};
 window.addEventListener("marabou-progress-changed",()=>{failures=0;schedule();});
-window.addEventListener("online",()=>{failures=0;schedule();});
+window.addEventListener("online",()=>{failures=0;if(!saved&&standalone())recoverInstallation();schedule();});
 window.addEventListener("offline",()=>{if(auto&&saved)$("syncAutoStatus").textContent="Hors connexion · progression conservée";});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){failures=0;schedule();}});
-render();if(auto&&saved)schedule();
+render();if(!saved&&standalone())recoverInstallation();if(auto&&saved)schedule();
 })();
