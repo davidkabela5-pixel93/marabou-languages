@@ -149,3 +149,6 @@ button,input,select,textarea{font-family:inherit}button{cursor:pointer}button:di
 @keyframes mar-walk-bob{to{transform:translateY(-2px)}}
 @keyframes mar-icon-breathe{50%{box-shadow:0 0 0 1px #fff5,0 16px 45px #000b,0 0 74px #ef8f3859}}
 @media(prefers-reduced-motion:reduce){#marabou-splash,.mar-splash-fill,.mar-splash-walker{transition:none!important}.mar-splash-icon,.mar-splash-character *{animation:none!important}}
+
+/* Premium smooth continuous boot animation. Disable CSS interpolation: JavaScript owns each frame. */
+.mar-splash-fill,.mar-splash-walker{transition:none}

@@ -29,3 +29,16 @@ test('reduced motion is respected',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
  await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6500});
 });
+
+test('premium animation is visible and progresses naturally before opening',async({page})=>{
+ await page.goto('/');
+ const meter=page.locator('#marabou-splash-meter');
+ await expect(page.locator('#marabou-splash')).toBeVisible();
+ const initial=Number(await meter.getAttribute('aria-valuenow'));
+ await page.waitForTimeout(700);
+ const intermediate=Number(await meter.getAttribute('aria-valuenow'));
+ expect(intermediate).toBeGreaterThan(initial);
+ expect(intermediate).toBeLessThan(100);
+ await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6500});
+ await expect(meter).toHaveAttribute('aria-valuenow','100');
+});

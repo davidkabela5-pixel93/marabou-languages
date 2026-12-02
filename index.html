@@ -9,38 +9,58 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-glass-180.png">
   <link rel="stylesheet" href="style.css">
 <script>
-/* Inline bootstrap must survive failed external scripts, including stale Safari PWA caches. */
+/* Inline splash bootloader: smooth presentation, resilient Safari fail-open. */
 (function(){
-  var splashId='marabou-splash',done=false,start=Date.now();
-  function element(){return document.getElementById(splashId);}
-  function setProgress(value){
-    var root=element();if(!root||done)return;
-    var meter=document.getElementById('marabou-splash-meter');
-    var fill=document.getElementById('marabou-splash-fill');
-    var walker=document.getElementById('marabou-splash-walker');
-    if(meter)meter.setAttribute('aria-valuenow',String(value));
-    if(fill)fill.style.width=value+'%';
-    if(walker)walker.style.left=value+'%';
+  'use strict';
+  var MIN_MS=2600, HARD_MS=4800, start=Date.now();
+  var finished=false, ready=false, current=0, frame=0, finishedAt=0;
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function nodes(){
+    return {root:document.getElementById('marabou-splash'),
+      meter:document.getElementById('marabou-splash-meter'),
+      fill:document.getElementById('marabou-splash-fill'),
+      walker:document.getElementById('marabou-splash-walker')};
+  }
+  function draw(value){
+    var el=nodes();if(!el.root||finished)return;
+    current=Math.max(current,Math.min(100,value));
+    if(el.meter)el.meter.setAttribute('aria-valuenow',String(Math.round(current)));
+    if(el.fill)el.fill.style.width=current+'%';
+    if(el.walker)el.walker.style.left=current+'%';
   }
   function finish(){
-    if(done)return;done=true;
-    var root=element();if(!root)return;
-    var meter=document.getElementById('marabou-splash-meter');
-    var fill=document.getElementById('marabou-splash-fill');
-    var walker=document.getElementById('marabou-splash-walker');
-    if(meter)meter.setAttribute('aria-valuenow','100');
-    if(fill)fill.style.width='100%';
-    if(walker)walker.style.left='100%';
-    root.classList.add('is-complete');
-    root.style.pointerEvents='none';
-    window.setTimeout(function(){root.hidden=true;root.setAttribute('aria-hidden','true');},450);
+    if(finished)return;
+    finished=true;
+    if(frame&&window.cancelAnimationFrame)cancelAnimationFrame(frame);
+    var el=nodes();
+    if(!el.root)return;
+    if(el.meter)el.meter.setAttribute('aria-valuenow','100');
+    if(el.fill)el.fill.style.width='100%';
+    if(el.walker)el.walker.style.left='100%';
+    el.root.classList.add('is-complete');
+    el.root.style.pointerEvents='none';
+    window.setTimeout(function(){el.root.hidden=true;el.root.setAttribute('aria-hidden','true');},reduced?0:450);
   }
-  window.MarabouSplash={progress:setProgress,finish:finish,started:start};
-  // This guard is installed in <head>, BEFORE any application or splash scripts.
-  window.setTimeout(finish,4200);
+  function animate(){
+    if(finished)return;
+    var elapsed=Date.now()-start;
+    if(reduced){if(ready)finish();return;}
+    // Ease-out with a gentle plateau near completion; never fake a data fetch.
+    var ratio=Math.min(1,elapsed/MIN_MS);
+    var eased=1-Math.pow(1-ratio,1.8);
+    var target=ready?100:Math.min(92,5+88*eased);
+    draw(target);
+    if(ready&&elapsed>=MIN_MS){finish();return;}
+    if(elapsed>=HARD_MS){finish();return;}
+    frame=window.requestAnimationFrame?requestAnimationFrame(animate):setTimeout(animate,40);
+  }
+  function loaded(){ready=true;if(reduced){finish();return;}if(!frame)animate();}
+  window.MarabouSplash={progress:function(value){draw(Math.min(92,value));},finish:loaded,started:start,minimumDuration:MIN_MS};
+  // Established early in <head>, independently of splash.js or other application scripts.
+  window.setTimeout(finish,HARD_MS);
   window.addEventListener('pageshow',function(event){if(event.persisted)finish();});
-  window.addEventListener('load',function(){setProgress(85);window.setTimeout(finish,160);},{once:true});
-  document.addEventListener('DOMContentLoaded',function(){setProgress(65);},{once:true});
+  window.addEventListener('load',loaded,{once:true});
+  document.addEventListener('DOMContentLoaded',function(){draw(5);if(!frame)animate();},{once:true});
 })();
 </script>
   <title>Marabou Languages</title>
