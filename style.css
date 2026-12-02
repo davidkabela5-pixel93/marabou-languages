@@ -124,4 +124,14 @@ button,input,select,textarea{font-family:inherit}button{cursor:pointer}button:di
  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabbar{background:linear-gradient(160deg,rgba(255,235,215,.15),rgba(255,255,255,.035) 48%,rgba(255,200,120,.09)),rgba(30,20,26,.42);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}}
  .tabbar .tab{color:#fff0e8;text-shadow:0 1px 4px #000b}.tabbar .tab.active{color:#ffe08a}.tabbar .tab.active span{background:linear-gradient(150deg,#ffe6a43b,#ffd36a12);box-shadow:inset 0 1px 0 #ffffff30,0 2px 6px #0002;border-radius:14px}
 }
-\n/* Non-blocking restore feedback when Safari transfers the one-time install cookie. */\n.install-recovery-status{margin:12px auto;padding:10px 14px;max-width:760px;background:#472020;border:1px solid #c17d47;border-radius:12px;color:#ffe7c0;font-size:14px}\n.install-recovery-status[hidden]{display:none}\n
+
+/* Non-blocking restore feedback when Safari transfers the one-time install cookie. */
+.install-recovery-status{margin:12px auto;padding:10px 14px;max-width:760px;background:#472020;border:1px solid #c17d47;border-radius:12px;color:#ffe7c0;font-size:14px}
+.install-recovery-status[hidden]{display:none}
+
+/* V1.0.2: presentation-only, cannot intercept clicks or obscure the site. */
+.marabou-loading{position:fixed;left:50%;bottom:max(116px,env(safe-area-inset-bottom) + 108px);transform:translateX(-50%);z-index:90;pointer-events:none;width:min(330px,calc(100vw - 32px));display:flex;align-items:center;gap:12px;padding:12px 15px;border:1px solid #eead6070;border-radius:20px;background:linear-gradient(115deg,#300c19ed,#46182be8);color:#fff4db;box-shadow:0 12px 28px #0007}
+.marabou-loading[hidden]{display:none!important}.marabou-loading img{width:44px;height:44px;object-fit:contain;flex:none;border-radius:12px}
+.marabou-loading-detail{min-width:0;flex:1}.marabou-loading-detail strong{display:block;font-size:12px;letter-spacing:.08em;margin-bottom:8px;color:#ffe1a2}
+.marabou-loading-track{overflow:hidden;height:7px;border-radius:999px;background:#ffffff24}.marabou-loading-fill{height:100%;width:0;background:linear-gradient(90deg,#d51c37,#f15b2f,#ffcf55);border-radius:999px}
+@media(prefers-reduced-motion:reduce){.marabou-loading{display:none!important}}

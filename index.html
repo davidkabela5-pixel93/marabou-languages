@@ -7,13 +7,21 @@
   <meta name="description" content="Marabou Languages — apprendre l'espagnol chaque jour.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-glass-180.png">
-  <link rel="stylesheet" href="style.css?v=restore-v70">
+  <link rel="stylesheet" href="style.css?v=safe-v102">
 
   <title>Marabou Languages</title>
 </head>
 <body>
 
 <header class="topbar"><div class="brand"><div class="brand-mark">M</div><div><strong class="rainbow-brand" aria-label="MARABOU"><span>M</span><span>A</span><span>R</span><span>A</span><span>B</span><span>O</span><span>U</span></strong><small>LANGUAGES</small></div></div><div class="header-actions"><div class="streak"><span>✦</span> <b id="streak">0</b> <small>jours</small></div><button class="settings-toggle" type="button" aria-label="Paramètres" onclick="openSettings()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.4-2 .9-2.2-1.2-2 3.4 1.8 1.8v2.4l-1.8 1.8 2 3.4 2.2-1.2 2 .9.6 2.4h4l.6-2.4 2-.9 2.2 1.2 2-3.4-1.8-1.8v-2.4l1.8-1.8-2-3.4-2.2 1.2-2-.9-.6-2.4Z"/></svg></button></div></header>
+<aside id="marabou-loading" class="marabou-loading" aria-label="Chargement visuel de Marabou Languages" aria-hidden="true">
+  <img src="icons/apple-glass-180.png" alt="" width="44" height="44" decoding="async">
+  <div class="marabou-loading-detail"><strong>MARABOU LANGUAGES</strong>
+    <div id="marabou-loading-meter" class="marabou-loading-track" role="progressbar" aria-label="Présentation de l'application" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="marabou-loading-fill" class="marabou-loading-fill"></div>
+    </div>
+  </div>
+</aside>
 <div id="installRecoveryStatus" class="install-recovery-status" role="status" aria-live="polite" hidden></div>
 <main>
   <section id="home" class="screen active">
@@ -59,4 +67,5 @@
   document.addEventListener('visibilitychange', updateGreeting);
 })();
 </script>
+<script src="loading-visual.js" defer></script>
 </body></html>
