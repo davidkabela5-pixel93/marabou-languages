@@ -12,7 +12,7 @@
 /* Inline splash bootloader: smooth presentation, resilient Safari fail-open. */
 (function(){
   'use strict';
-  var MIN_MS=2600, HARD_MS=4800, start=Date.now();
+  var MIN_MS=2600, HARD_MS=6000, start=Date.now(), visibleStart=0;
   var finished=false, ready=false, current=0, frame=0, finishedAt=0;
   var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function nodes(){
@@ -43,7 +43,7 @@
   }
   function animate(){
     if(finished)return;
-    var elapsed=Date.now()-start;
+    var elapsed=Date.now()-(visibleStart||start);
     if(reduced){if(ready)finish();return;}
     // Ease-out with a gentle plateau near completion; never fake a data fetch.
     var ratio=Math.min(1,elapsed/MIN_MS);
@@ -60,7 +60,7 @@
   window.setTimeout(finish,HARD_MS);
   window.addEventListener('pageshow',function(event){if(event.persisted)finish();});
   window.addEventListener('load',loaded,{once:true});
-  document.addEventListener('DOMContentLoaded',function(){draw(5);if(!frame)animate();},{once:true});
+  document.addEventListener('DOMContentLoaded',function(){visibleStart=Date.now();draw(5);if(!frame)animate();},{once:true});
 })();
 </script>
   <title>Marabou Languages</title>
