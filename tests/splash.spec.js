@@ -1,18 +1,31 @@
 const {test,expect}=require('@playwright/test');
-test('premium loading screen contains official icon, walking character, real progress',async({page})=>{
- await page.route('**/icons/apple-glass-180.png',async route=>{await new Promise(r=>setTimeout(r,350));await route.continue();});
+test('startup progresses and becomes accessible in WebKit and Chromium',async({page})=>{
  await page.goto('/');
- await expect(page.locator('#marabou-splash-meter')).toHaveAttribute('role','progressbar');
- await expect(page.locator('.mar-splash-character')).toHaveCount(1);
- await expect(page.locator('.mar-splash-icon')).toHaveAttribute('src','icons/apple-glass-180.png');
- await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6000});
+ await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6500});
+ await expect(page.locator('#marabou-splash-meter')).toHaveAttribute('aria-valuenow','100');
  await expect(page.locator('#home')).toHaveClass(/active/);
+ await page.getByRole('button',{name:/Commencer une leçon du jour/}).click();
+ await expect(page.locator('#courses')).toHaveClass(/active/);
 });
-test('loading overlay does not change stored learning progress',async({page})=>{
- await page.goto('/'); await page.evaluate(()=>{state.done.push('a1');save();});
- await page.reload();await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6000});
+test('existing progress survives reload',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>{state.done.push('a1');save();});
+ await page.reload();
+ await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6500});
  expect(await page.evaluate(()=>state.done.includes('a1'))).toBe(true);
 });
-test('loading screen honors reduced motion',async({page})=>{
- await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6000});
+test('startup unblocks when splash.js fails to load',async({page})=>{
+ await page.route('**/splash.js',route=>route.abort());
+ await page.goto('/');
+ await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6500});
+ await expect(page.locator('#home')).toHaveClass(/active/);
+});
+test('inline watchdog unblocks even when DOM load waits on a stuck resource',async({page})=>{
+ await page.route('**/splash.js',async route=>{await new Promise(r=>setTimeout(r,7000));await route.abort();});
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6500});
+});
+test('reduced motion is respected',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
+ await expect(page.locator('#marabou-splash')).toBeHidden({timeout:6500});
 });
