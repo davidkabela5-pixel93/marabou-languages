@@ -1,7 +1,7 @@
 name: Marabou CI
 on:
   push:
-    branches: [main, feature/v1.0.2-safe-loading]
+    branches: [main, test/v1.0.3-mobile-loading]
   pull_request:
   workflow_dispatch:
 permissions:
