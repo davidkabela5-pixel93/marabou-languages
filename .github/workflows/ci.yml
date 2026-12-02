@@ -1,7 +1,7 @@
 name: Marabou CI
 on:
   push:
-    branches: [main, test/v1.0.3-mobile-loading]
+    branches: [main, test/v1.0.4-night-cloud-splash]
   pull_request:
   workflow_dispatch:
 permissions:

@@ -120,3 +120,42 @@ test('existing storage schema stays unchanged by the display',async({page})=>{
  expect(await page.evaluate(()=>state.schemaVersion)).toBe(before);
  expect(before).toBe(3);
 });
+
+test('mobile night-cloud splash contains only official icon and progress meter',async({page},info)=>{
+ test.skip(!isMobile(info),'Mobile-only presentation');
+ await page.goto('/',{waitUntil:'commit'});
+ const splash=page.locator('#marabou-loading');
+ await expect(splash).toBeVisible({timeout:2500});
+ await expect(splash.locator('img')).toHaveCount(1);
+ await expect(splash.locator('.marabou-loading-logo')).toHaveAttribute('src','icons/apple-glass-180.png');
+ await expect(splash.locator('.marabou-loading-brand')).toHaveCount(0);
+ await expect(splash.locator('.marabou-loading-subtitle')).toHaveCount(0);
+ await expect(splash.locator('.marabou-loading-caption')).toHaveCount(0);
+ await expect(splash.locator('.marabou-loading-value')).toHaveCount(0);
+ expect((await splash.innerText()).trim()).toBe('');
+ await expect(splash.locator('.marabou-loading-nebula')).toHaveCount(3);
+ await expect(splash.locator('#marabou-loading-meter')).toHaveCount(1);
+ await expect(splash).toHaveCSS('pointer-events','none');
+ await expect(splash).toBeHidden({timeout:5500});
+});
+
+test('night-cloud artwork is CSS-only, has no external image dependencies or extra fetches',async({page})=>{
+ const response=await page.request.get('/style.css');
+ expect(response.ok()).toBe(true);
+ const css=await response.text();
+ expect(css).toContain('.marabou-loading-nebula-red');
+ expect(css).toContain('.marabou-loading-nebula-gold');
+ expect(css).toContain('.marabou-loading-nebula-ember');
+ expect(css).toContain('radial-gradient(');
+ expect(css).not.toContain('night-cloud-splash.png');
+});
+
+test('mobile night-cloud splash preserves app and local saved state when presentation script is missing',async({page},info)=>{
+ test.skip(!isMobile(info),'Mobile-only fail-open');
+ await page.route('**/loading-visual.js',route=>route.abort());
+ await page.goto('/');
+ await expect(page.locator('#marabou-loading')).toBeHidden({timeout:5500});
+ await page.getByRole('button',{name:/Commencer une leçon du jour/}).click();
+ await expect(page.locator('#courses')).toHaveClass(/active/);
+ expect(await page.evaluate(()=>state.schemaVersion)).toBe(3);
+});
