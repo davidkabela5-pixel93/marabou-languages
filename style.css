@@ -124,3 +124,28 @@ button,input,select,textarea{font-family:inherit}button{cursor:pointer}button:di
  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabbar{background:linear-gradient(160deg,rgba(255,235,215,.15),rgba(255,255,255,.035) 48%,rgba(255,200,120,.09)),rgba(30,20,26,.42);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}}
  .tabbar .tab{color:#fff0e8;text-shadow:0 1px 4px #000b}.tabbar .tab.active{color:#ffe08a}.tabbar .tab.active span{background:linear-gradient(150deg,#ffe6a43b,#ffd36a12);box-shadow:inset 0 1px 0 #ffffff30,0 2px 6px #0002;border-radius:14px}
 }
+
+/* Marabou premium cinematic loading experience */
+#marabou-splash{position:fixed;inset:0;z-index:9999;isolation:isolate;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 80% 16%,#40141bb5,transparent 46%),radial-gradient(ellipse at 10% 78%,#511c13a8,transparent 48%),linear-gradient(145deg,#120b10,#0a080c 55%,#180a0c);opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease;color:white;pointer-events:auto}
+#marabou-splash[hidden]{display:none}
+#marabou-splash.is-complete{opacity:0;visibility:hidden;pointer-events:none}
+.mar-splash-ribbon{position:absolute;pointer-events:none;filter:drop-shadow(0 0 18px #ee5b2444);opacity:.78;transform-origin:center}
+.mar-splash-ribbon.r1{width:125%;height:34%;top:-12%;left:-24%;border-bottom:3px solid #ee6b2c;border-radius:0 0 95% 35%;transform:rotate(-17deg);background:linear-gradient(165deg,#990d2235,transparent 72%)}
+.mar-splash-ribbon.r2{width:130%;height:36%;right:-30%;bottom:8%;border-top:4px solid #f4a12d;border-radius:90% 15% 0 0;transform:rotate(-22deg);background:linear-gradient(10deg,#bb173424,transparent 72%)}
+.mar-splash-ribbon.r3{width:110%;height:30%;bottom:-10%;left:-23%;border-top:4px solid #c82b39;border-radius:30% 90% 0 0;transform:rotate(12deg);opacity:.46}
+.mar-splash-specks{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#ffd06a 1px,transparent 1.8px),radial-gradient(circle,#e83d4b 1px,transparent 2px);background-size:61px 77px,94px 113px;background-position:20px 30px,57px 10px;mask-image:radial-gradient(ellipse at center,#0008,transparent 72%);opacity:.3}
+.mar-splash-center{width:min(88vw,440px);height:min(78vh,560px);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(60px,13vh,130px)}
+.mar-splash-icon{width:clamp(104px,31vw,150px);height:auto;aspect-ratio:1;border-radius:28%;object-fit:cover;box-shadow:0 0 0 1px #fff3,0 16px 45px #000b,0 0 55px #db382c50;filter:drop-shadow(0 0 22px #ef7c2833);animation:mar-icon-breathe 3s ease-in-out infinite}
+.mar-splash-track{position:relative;width:min(78vw,350px);height:12px;border:1px solid #ffffff72;border-radius:999px;background:linear-gradient(180deg,#ffffff13,#07060a88);box-shadow:inset 0 1px 5px #000b,0 0 12px #fbaf2633}
+.mar-splash-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#d51c37,#f15b2f 38%,#ffb934 73%,#ffe366);box-shadow:0 0 15px #fd993e91,inset 0 1px 2px #fff9;transition:width .22s ease-out}
+.mar-splash-walker{position:absolute;left:0;bottom:10px;width:66px;height:93px;transform:translateX(-50%);transition:left .22s ease-out;filter:drop-shadow(0 6px 6px #000b)}
+.mar-splash-character{width:100%;height:100%;overflow:visible}
+.mar-splash-character .mar-arm-front,.mar-splash-character .mar-leg-front{transform-box:fill-box;transform-origin:top center;animation:mar-step-front .65s ease-in-out infinite alternate}
+.mar-splash-character .mar-arm-back,.mar-splash-character .mar-leg-back{transform-box:fill-box;transform-origin:top center;animation:mar-step-back .65s ease-in-out infinite alternate}
+.mar-splash-character .mar-walk-body{animation:mar-walk-bob .32s ease-in-out infinite alternate}
+.mar-splash-track:after{content:'';position:absolute;inset:18px 4px auto;transform:scaleY(.5);height:12px;background:linear-gradient(90deg,#ed333250,#ffba3640);filter:blur(8px);border-radius:100%}
+@keyframes mar-step-front{from{transform:rotate(-22deg)}to{transform:rotate(23deg)}}
+@keyframes mar-step-back{from{transform:rotate(23deg)}to{transform:rotate(-22deg)}}
+@keyframes mar-walk-bob{to{transform:translateY(-2px)}}
+@keyframes mar-icon-breathe{50%{box-shadow:0 0 0 1px #fff5,0 16px 45px #000b,0 0 74px #ef8f3859}}
+@media(prefers-reduced-motion:reduce){#marabou-splash,.mar-splash-fill,.mar-splash-walker{transition:none!important}.mar-splash-icon,.mar-splash-character *{animation:none!important}}
