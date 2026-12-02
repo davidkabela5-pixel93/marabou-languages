@@ -7,63 +7,12 @@
   <meta name="description" content="Marabou Languages — apprendre l'espagnol chaque jour.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-glass-180.png">
-  <link rel="stylesheet" href="style.css">
-<script>
-/* Inline splash bootloader: smooth presentation, resilient Safari fail-open. */
-(function(){
-  'use strict';
-  var MIN_MS=2600, HARD_MS=6000, start=Date.now(), visibleStart=0;
-  var finished=false, ready=false, current=0, frame=0, finishedAt=0;
-  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function nodes(){
-    return {root:document.getElementById('marabou-splash'),
-      meter:document.getElementById('marabou-splash-meter'),
-      fill:document.getElementById('marabou-splash-fill')};
-  }
-  function draw(value){
-    var el=nodes();if(!el.root||finished)return;
-    current=Math.max(current,Math.min(100,value));
-    if(el.meter)el.meter.setAttribute('aria-valuenow',String(Math.round(current)));
-    if(el.fill)el.fill.style.width=current+'%';
-  }
-  function finish(){
-    if(finished)return;
-    finished=true;
-    if(frame&&window.cancelAnimationFrame)cancelAnimationFrame(frame);
-    var el=nodes();
-    if(!el.root)return;
-    if(el.meter)el.meter.setAttribute('aria-valuenow','100');
-    if(el.fill)el.fill.style.width='100%';
-    el.root.classList.add('is-complete');
-    el.root.style.pointerEvents='none';
-    window.setTimeout(function(){el.root.hidden=true;el.root.setAttribute('aria-hidden','true');},reduced?0:450);
-  }
-  function animate(){
-    if(finished)return;
-    var elapsed=Date.now()-(visibleStart||start);
-    if(reduced){if(ready)finish();return;}
-    // Ease-out with a gentle plateau near completion; never fake a data fetch.
-    var ratio=Math.min(1,elapsed/MIN_MS);
-    var eased=1-Math.pow(1-ratio,1.8);
-    var target=ready?100:Math.min(92,5+88*eased);
-    draw(target);
-    if(ready&&elapsed>=MIN_MS){finish();return;}
-    if(elapsed>=HARD_MS){finish();return;}
-    frame=window.requestAnimationFrame?requestAnimationFrame(animate):setTimeout(animate,40);
-  }
-  function loaded(){ready=true;if(reduced){finish();return;}if(!frame)animate();}
-  window.MarabouSplash={progress:function(value){draw(Math.min(92,value));},finish:loaded,started:start,minimumDuration:MIN_MS};
-  // Established early in <head>, independently of splash.js or other application scripts.
-  window.setTimeout(finish,HARD_MS);
-  window.addEventListener('pageshow',function(event){if(event.persisted)finish();});
-  window.addEventListener('load',loaded,{once:true});
-  document.addEventListener('DOMContentLoaded',function(){visibleStart=Date.now();draw(5);if(!frame)animate();},{once:true});
-})();
-</script>
+  <link rel="stylesheet" href="style.css?v=restore-v70">
+
   <title>Marabou Languages</title>
 </head>
 <body>
-<div id="marabou-splash" role="status" aria-label="Chargement de Marabou Languages"><div class="mar-splash-ribbon r1"></div><div class="mar-splash-ribbon r2"></div><div class="mar-splash-ribbon r3"></div><div class="mar-splash-specks"></div><div class="mar-splash-center"><img class="mar-splash-icon" src="icons/apple-glass-180.png" alt=""><div id="marabou-splash-meter" class="mar-splash-track" role="progressbar" aria-label="Chargement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="marabou-splash-fill" class="mar-splash-fill"></div></div></div></div>
+
 <header class="topbar"><div class="brand"><div class="brand-mark">M</div><div><strong class="rainbow-brand" aria-label="MARABOU"><span>M</span><span>A</span><span>R</span><span>A</span><span>B</span><span>O</span><span>U</span></strong><small>LANGUAGES</small></div></div><div class="header-actions"><div class="streak"><span>✦</span> <b id="streak">0</b> <small>jours</small></div><button class="settings-toggle" type="button" aria-label="Paramètres" onclick="openSettings()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.4-2 .9-2.2-1.2-2 3.4 1.8 1.8v2.4l-1.8 1.8 2 3.4 2.2-1.2 2 .9.6 2.4h4l.6-2.4 2-.9 2.2 1.2 2-3.4-1.8-1.8v-2.4l1.8-1.8-2-3.4-2.2 1.2-2-.9-.6-2.4Z"/></svg></button></div></header>
 <main>
   <section id="home" class="screen active">
@@ -109,5 +58,4 @@
   document.addEventListener('visibilitychange', updateGreeting);
 })();
 </script>
-<script src="splash.js"></script>
 </body></html>
