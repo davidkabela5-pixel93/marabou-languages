@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 — 2026-12-03
+
+- Les réponses écrites avec les bons mots, mais sans accent aigu ou tréma, sont validées et reçoivent une correction mot par mot. Le ñ reste une lettre distincte du n.
+- Mesure du temps d’apprentissage en premier plan : lecture et répétition silencieuses sont comptabilisées même sans clic, sur leçons, entraînements, fiches, immersion et oral.
+- Sauvegarde progressive des durées et des séances interrompues, notamment les quiz d’expression écrite, avec restauration après rechargement.
+- Exclusion du temps passé en arrière-plan, prévention des doublons entre durée de page et durée des activités.
+- Schéma de progression v3 préservé, cache PWA v77, tests Chromium/WebKit.
+
+
 ## 1.2.0 — 2026-12-03
 
 - 84 nouvelles mises en situation grammaticales sur les 84 leçons, différentes des exemples initiaux.
