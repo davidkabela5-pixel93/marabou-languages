@@ -1,0 +1,25 @@
+# Roadmap — Marabou Languages
+
+Mise à jour : 3 décembre 2026.
+
+| Version | Objectif | État |
+| --- | --- | --- |
+| V1.0–V1.2.1 | Fondations, synchronisation, diversification pédagogique, accents et temps réel | Publié |
+| **V1.4** | Intelligence pédagogique : diagnostic local, révisions et contextes adaptés, 15 minutes personnalisées | Implémentation engagée |
+| **V1.3** | Progression CECRL et évaluations de module | **Décalée à une phase ultérieure, non bloquante pour V1.4** |
+| V1.5 | Analyses détaillées de rétention et bilan hebdomadaire | À venir |
+| V1.6 | Immersion et motivation non punitive | À venir |
+| V1.7 | Expression orale et prononciation (priorité abaissée) | Reportée |
+| V2.0 | Professeur IA nouvelle génération et coordination des moteurs | À venir |
+
+## Priorités V1.4
+1. Exploiter les réponses réellement enregistrées, sans inventer des compétences.
+2. Favoriser un nouveau contexte pour une notion erronée plutôt que de rejouer la même phrase.
+3. Conserver la priorité aux cartes FSRS dues ; réserver de la pratique ciblée dans la limite de 15 minutes.
+4. Retour pédagogique utile sur les erreurs écrites, et tolérance non punitive aux accents manquants.
+5. Conserver progression locale et cloud (schéma 3), fonctionnement gratuit et compatibilité mobile.
+
+Le moteur V1.4 est local et déterministe. Le professeur IA existant peut bénéficier de données plus ciblées lors des interactions demandées explicitement. Les modèles CECRL validés et la reconnaissance vocale ne sont pas inclus dans cette version.
+
+## Règles de publication
+Branche de test → CI (tests unitaires + Chromium + WebKit mobile) → PR → fusion sur main uniquement après succès → CI main et publication GitHub Pages vérifiées.

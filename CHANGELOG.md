@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0 — 2026-12-03
+
+- V1.3 (évaluation CECRL) reportée au profit de l'intelligence pédagogique V1.4 ; aucun certificat linguistique n'est revendiqué.
+- Nouveau moteur local MarabouIntelligence : profils par notion, erreurs non corrigées, variété des contextes, consolidation, difficultés orthographiques non pénalisantes.
+- Quiz adaptatifs et entraînements quotidiens : forte priorité à la nouvelle mise en situation d'une notion fragile ; retrait des questions déjà réussies le jour même.
+- Séances quotidiennes : jusqu'à 4 minutes ciblées au début en cas de difficulté, dans la limite de l'objectif total de 15 minutes.
+- Écran d'accueil et maîtrise : priorités issues des réponses réellement enregistrées, sans inventer des faiblesses faute de données.
+- Corrections écrites : analyse locale de mots manquants, ajoutés, désordonnés ou différents, en complément des explications existantes.
+- Professeur IA : contexte des difficultés envoyé uniquement dans les demandes déjà déclenchées par l'utilisateur, sans appel externe supplémentaire.
+- Aucun nouveau stockage, abonnement, API ni changement du schéma v3. Cache PWA v78. Tests unitaires et mobiles/desktop.
+
+
 ## 1.2.1 — 2026-12-03
 
 - Les réponses écrites avec les bons mots, mais sans accent aigu ou tréma, sont validées et reçoivent une correction mot par mot. Le ñ reste une lettre distincte du n.
