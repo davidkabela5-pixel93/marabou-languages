@@ -393,8 +393,8 @@ function beginnerCourseQuestions(l){
  const listeningRow=near[(l.day-1)%near.length],meaningRow=near[l.day%near.length];
  const audio=make("Écoute cette situation puis identifie son sens.",listeningRow[2],choices(listeningRow[2],2).slice(1),{audio:listeningRow[1],example:listeningRow[1],translation:listeningRow[2],rule:"Repère les informations de la phrase entendue.",explanation:listeningRow[2],sourcePhrase:listeningRow[1],dailyKind:"listening"});
  const meaning=make("Dans cette situation, que signifie « "+meaningRow[1]+" » ?",meaningRow[2],choices(meaningRow[2],2).slice(1),{example:meaningRow[1],translation:meaningRow[2],rule:"Identifie le sens global sans mot-à-mot.",explanation:meaningRow[2],sourcePhrase:meaningRow[1],dailyKind:"comprehension"});
- const production=make("Traduis en espagnol : "+r[2],r[1],[],{kind:"translation",rule:l.rule,explanation:l.rule,sourcePhrase:r[1],dailyKind:"writing"});
- const retrieval=make("Écoute et retranscris la phrase en espagnol.",meaningRow[1],[],{kind:"dictation",audio:meaningRow[1],example:meaningRow[1],translation:meaningRow[2],rule:"Écris la phrase entendue, accents compris.",explanation:meaningRow[2],sourcePhrase:meaningRow[1],dailyKind:"listening"});
+ const production=make("Traduis en espagnol : "+r[2],r[1],choices(r[1],1).slice(1),{kind:"translation",rule:l.rule,explanation:l.rule,sourcePhrase:r[1],dailyKind:"writing"});
+ const retrieval=make("Écoute et retranscris la phrase en espagnol.",meaningRow[1],choices(meaningRow[1],1).slice(1),{kind:"dictation",audio:meaningRow[1],example:meaningRow[1],translation:meaningRow[2],rule:"Écris la phrase entendue, accents compris.",explanation:meaningRow[2],sourcePhrase:meaningRow[1],dailyKind:"listening"});
  return [ {...base[0],sourcePhrase:r[1],dailyKind:"grammar"},vocab,meaning,audio,production,retrieval]
   .map(q=>({...q,options:unique(q.options)}))
   .filter(q=>q.options.length>=(q.kind?1:2));
