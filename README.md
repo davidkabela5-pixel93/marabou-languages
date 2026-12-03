@@ -1,4 +1,4 @@
-# Marabou Languages — V1.2.1
+# Marabou Languages — V1.4.0
 
 Application web progressive (PWA) d'apprentissage de l'espagnol, pour ordinateur et iPhone.
 
@@ -7,6 +7,8 @@ Application web progressive (PWA) d'apprentissage de l'espagnol, pour ordinateur
 - Exercices adaptatifs, vocabulaire, audio, immersion, révisions espacées FSRS et suivi des compétences.
 - V1.2 : 84 nouveaux cas de transfert grammatical, corrections contextualisées, progression pédagogique en cinq compétences et reprise des difficultés.
 - V1.2.1 : reconnaissance des réponses sans accents avec correction mot par mot ; temps d’étude enregistré sur les pages actives, même sans bouton, y compris si un quiz écrit est interrompu. Le temps passé en arrière-plan ne compte pas.
+- V1.4 : moteur pédagogique local exploitant les erreurs non corrigées, les réussites dans plusieurs contextes et les accents pour adapter quiz, séances quotidiennes et explications. Le professeur IA reçoit une synthèse ciblée uniquement lorsqu'il est sollicité.
+- V1.3 (évaluation CECRL) reportée : elle ne bloque pas la V1.4 et sera reprise ultérieurement.
 - Historique, progression locale, export et restauration.
 - Synchronisation cloud entre appareils associés et professeur IA via Groq.
 - Interface responsive et navigation mobile Liquid Glass.
@@ -24,6 +26,6 @@ La progression utilise le schéma 3 et les clés locales existantes. Exporter r�
 Node.js 22. Exécuter `npm install`, `npx playwright install chromium webkit`, puis `npm test`. La CI exécute également les tests unitaires et vérifie le moteur de fusion généré avec `node scripts/generate-progress-merge.mjs --check`. Après modification du moteur serveur, régénérer le fichier navigateur avec la même commande sans --check.
 
 ## Publication et retour arrière
-La branche main déclenche les tests puis GitHub Pages. Vérifier les deux jobs avant de considérer une publication comme déployée. En cas de régression, restaurer le code du dernier commit stable via un nouveau commit, en conservant les clés de stockage et en incrémentant la version du cache PWA. Ne pas réinitialiser les données utilisateur. La V1.2.1 ne nécessite pas de redéploiement des Workers Cloudflare.
+La branche main déclenche les tests puis GitHub Pages. Vérifier les deux jobs avant de considérer une publication comme déployée. En cas de régression, restaurer le code du dernier commit stable via un nouveau commit, en conservant les clés de stockage et en incrémentant la version du cache PWA. Ne pas réinitialiser les données utilisateur. La V1.4.0 ne nécessite pas de redéploiement des Workers Cloudflare et ne modifie pas le schéma local v3.
 
 Voir [CHANGELOG.md](CHANGELOG.md).
