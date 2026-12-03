@@ -5,13 +5,13 @@ import "./pedagogy-advanced.js";
 const engine=globalThis.MarabouTranslation;
 test("all 84 hand-authored transfer exercises have real French translations, not the scenario",()=>{
  assert.equal(engine.transferCount,84);
- for(let day=1;day<=84;day++){
-  const q=globalThis.MarabouAdvanced.question({day,id:"d"+day,title:"Leçon "+day,rule:"Règle "+day});
+ for(let day=1;day<=84;day++)for(const prefix of ["a","d"]){
+  const q=globalThis.MarabouAdvanced.question({day,id:prefix+day,title:"Leçon "+day,rule:"Règle "+day});
   const t=engine.describe(q);
-  assert.ok(t,"missing transfer "+day);
-  assert.ok(t.french.length>=13,"too-short French translation for "+day);
-  assert.ok(t.spanish.includes(q.options[q.answer]),"completed Spanish must include answer "+day);
-  assert.notEqual(t.french,q.translation,"scenario is not the literal translation "+day);
+  assert.ok(t,"missing transfer "+prefix+day);
+  assert.ok(t.french.length>=13,"too-short French translation for "+prefix+day);
+  assert.ok(t.spanish.includes(q.options[q.answer]),"completed Spanish must include answer "+prefix+day);
+  assert.notEqual(t.french,q.translation,"scenario is not the literal translation "+prefix+day);
  }
 });
 test("written answers use the exact French prompt, including a correct answer without accents",()=>{
