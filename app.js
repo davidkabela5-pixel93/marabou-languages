@@ -104,17 +104,22 @@ function originalLessonQuestions(l,x){
  make("Écoute la phrase puis choisis sa traduction.",x[1],others.map(y=>y[1]),x[0]+" = "+x[1],1)];
 }
 function selectLessonPractice(pool){
- // Use distinct stimuli; retain a balanced subset for an approximately five-minute lesson.
- const seen=new Set(),picked=[];
- for(const q of pool){const phrase=normalizeExercise(q.sourcePhrase||q.audio||q.example||q.question);if(seen.has(phrase))continue;seen.add(phrase);picked.push(q)}
- return picked.slice(0,4);
+ // Transfer the new rule before consolidating vocabulary, meaning, listening and writing.
+ const chosen=[],phrases=new Set();
+ const add=q=>{if(!q||chosen.length>=5)return;const phrase=normalizeExercise(q.sourcePhrase||q.audio||q.example||q.question);if(phrases.has(phrase))return;phrases.add(phrase);chosen.push(q);};
+ for(const kind of ["grammar","vocabulary","comprehension","listening","writing"]){
+  const matches=pool.filter(q=>q.dailyKind===kind&&(kind!=="grammar"||q.transfer));
+  for(const q of matches){if(chosen.length>=5)break;add(q);if(chosen.some(x=>x.dailyKind===kind))break;}
+ }
+ for(const q of pool)add(q);
+ return chosen;
 }
 function openLesson(i){
  currentLesson=i;lessonStarted=Date.now();lessonChecked=false;lessonResults=[];const l=lessons[i],x=lessonExtras[i];lessonQuestions=selectLessonPractice(beginnerCourseQuestions(l)).map(q=>{const correct=q.options[q.answer],options=shuffleAdaptive(q.options);return {...q,options,answer:options.indexOf(correct)}});
  const words=[...new Map(l.words.concat([x[2].split("|")]).map(p=>[normalizeExercise(p[0]),p])).values()];
  document.getElementById("lessonContent").innerHTML=
  '<p class="eyebrow">SEMAINE '+l.week+' · JOUR '+l.day+' · '+esc(l.level)+'</p><h1>'+esc(l.title)+'</h1><p class="intro">Séance conseillée : 15 minutes · 4 étapes</p>'+
- '<div class="lesson-box"><h3>1. Comprendre · 4 min</h3><div class="tip"><b>À retenir</b><p>'+esc(l.rule)+'</p></div>'+
+ '<div class="lesson-box"><h3>1. Comprendre · 4 min</h3><div class="tip"><b>À retenir</b><p>'+esc(l.rule)+'</p><p><strong>À ne pas confondre :</strong> '+esc(MarabouAdvanced.guide(l)?.contrast||"Observe le contexte et le sujet.")+'</p></div>'+
  [ [l.example,l.translation], [x[0],x[1]] ].filter((p,j,a)=>a.findIndex(v=>normalizeExercise(v[0])===normalizeExercise(p[0]))===j).map((p,j)=>'<div class="tip"><div class="phrase">'+esc(p[0])+'</div><div class="translation">'+esc(p[1])+'</div><button class="secondary" onclick="speakLessonExample('+j+')">Écouter</button></div>').join("")+
  '<h3>2. Mémoriser · 3 min</h3><p>Écoute, répète puis essaie de retrouver chaque traduction sans regarder.</p><div class="examples">'+words.map((p,j)=>'<div><b>'+esc(p[0])+'</b><span>'+esc(p[1])+'</span><button onclick="speakLessonWord('+j+')">Écouter</button></div>').join("")+'</div>'+
  '<h3>3. S’entraîner · 5 min</h3><p id="lessonExerciseProgress">0 / '+lessonQuestions.length+' exercices</p><div id="lessonExercise"></div>'+
@@ -125,8 +130,8 @@ function openLesson(i){
 function speakLessonExample(j){speak(j?lessonExtras[currentLesson][0]:lessons[currentLesson].example)}
 function speakLessonWord(j){speak(j?lessonExtras[currentLesson][2].split("|")[0]:lessons[currentLesson].words[0][0])}
 function renderLessonExercise(){
- const n=lessonResults.length,q=lessonQuestions[n],el=document.getElementById("lessonExercise");set("lessonExerciseProgress",n+" / "+lessonQuestions.length+" exercices");
- if(!q){lessonChecked=true;el.innerHTML='<div class="tip">Exercices terminés : '+lessonResults.filter(Boolean).length+' / '+lessonQuestions.length+' bonnes réponses.</div>';updateLessonFinish();return}
+ const n=lessonResults.length,q=lessonQuestions[n],el=document.getElementById("lessonExercise");set("lessonExerciseProgress",n+" / "+lessonQuestions.length+" exercices · règle, situation, vocabulaire, écoute, expression");
+ if(!q){lessonChecked=true;const missed=lessonQuestions.filter((x,i)=>!lessonResults[i]);el.innerHTML='<div class="tip">Exercices terminés : '+lessonResults.filter(Boolean).length+' / '+lessonQuestions.length+' bonnes réponses.'+(missed.length?'<p>'+missed.length+' notion(s) à consolider : elles seront reprises dans les entraînements ciblés, dans d’autres situations.</p>':'<p>Tu peux maintenant réutiliser cette notion dans une autre situation.</p>')+'</div>';updateLessonFinish();return}
  el.innerHTML=exerciseMarkup(q,"lesson")+'<div id="lessonFeedback" class="feedback"></div><button id="lessonNext" class="primary full" style="display:none" onclick="renderLessonExercise()">Continuer</button>';
 }
 function checkLesson(i){
@@ -144,7 +149,13 @@ function startQuiz(mode="adaptive"){window.marabouQuizMode=mode;if(mode==="daily
  let pool=shuffleAdaptive(lessons.flatMap(l=>(mode==="comprehension"?beginnerCourseQuestions(l).filter(q=>q.dailyKind==="comprehension"):mode==="listening"?beginnerCourseQuestions(l).filter(q=>q.audio):[...buildLessonQuestions(l,lessonExtras[l.day-1]),...beginnerCourseQuestions(l)]).map(q=>({...q,title:l.title,key:l.id+"|"+q.question+(q.audio?"|"+q.audio:""),targeted:mode==="errors"?unresolvedExercise({...q,title:l.title}):mode!=="random"&&weak.has(l.id)}))));
  if(!trainingMode(mode)){const band=adaptiveBeginnerBand();pool=pool.filter(q=>!q.kind&&lessons.find(l=>l.title===q.title).week<=band.week);}
  if(trainingMode(mode)){const allowed={grammar:["choice","gap"],vocabulary:["match","vocab","choice"],writing:["translation","order"],listening:["choice","dictation"],comprehension:["choice"],errors:["choice","gap","translation","order","dictation","match","vocab"]}[mode];pool=pool.filter(q=>allowed.includes(q.kind||"choice")&&(mode!=="grammar"||q.dailyKind==="grammar"||q.kind==="gap")&&(mode!=="vocabulary"||q.dailyKind==="vocabulary"||q.kind==="match"||q.kind==="vocab")&&(mode!=="errors"||unresolvedExercise(q)));if(!pool.length){document.getElementById("quizArea").innerHTML='<div class="panel"><p>Aucune difficulté prioritaire détectée. Continue ton apprentissage.</p><button class="secondary full" onclick="showScreen(\'training\')">Retour à l’entraînement</button></div>';return}}
- const rank=(a,b)=>Number(last.has(a.key))-Number(last.has(b.key))||(counts.get(a.key)||0)-(counts.get(b.key)||0)||(!trainingMode(mode)?Math.abs(lessons.find(l=>l.title===a.title).week-adaptiveBeginnerBand().week)-Math.abs(lessons.find(l=>l.title===b.title).week-adaptiveBeginnerBand().week):0);
+ const recentByQuestion=new Map();for(const a of state.attempts){if(a&&typeof a.question==="string"&&typeof a.correct==="boolean"){const k=a.lesson+"|"+a.question;if(!recentByQuestion.has(k))recentByQuestion.set(k,a);}}
+ const rankScore=q=>{const previous=recentByQuestion.get(q.title+"|"+q.question),count=counts.get(q.key)||0;
+  let points=(q.targeted?8:0)+(q.transfer?3:0)-(last.has(q.key)?8:0)-count*1.5;
+  if(previous){if(previous.correct)points-=previous.date===dayKey()?18:6;else points+=previous.date===dayKey()?2:9;}
+  if(!trainingMode(mode))points-=Math.abs(lessons.find(l=>l.title===q.title).week-adaptiveBeginnerBand().week)*.45;
+  return points;};
+ const rank=(a,b)=>rankScore(b)-rankScore(a);
  const chosen=[],questions=new Set(),usedLessons=new Set(),usedPhrases=new Set();
  const add=q=>{const phrase=normalizeExercise(q.sourcePhrase||q.audio||q.example||q.question);if(chosen.length>=10||questions.has(q.key)||usedPhrases.has(phrase)||(mode!=="errors"&&usedLessons.has(q.title)))return;questions.add(q.key);usedPhrases.add(phrase);usedLessons.add(q.title);chosen.push(q)};
  if(mode!=="random"&&!trainingMode(mode))for(const q of pool.filter(q=>q.targeted&&!last.has(q.key)).sort(rank)){if(chosen.length>=4)break;add(q)}
@@ -258,7 +269,7 @@ function buildLessonQuestions(l,x){
  return [base[0],typed("translation","Traduis en espagnol : "+l.translation,l.example,l.example+" = "+l.translation),base[2],order,gap,typed("dictation","Écoute et retranscris la phrase en espagnol.",x[0],x[0]+" = "+x[1],x[0]),match].map(q=>({...q,lessonId:l.id,rule:l.rule,example:l.example,translation:l.translation,topic:l.title}));
 }
 function exerciseMarkup(q,scope){
- const kind=q.kind||"choice",label={choice:"QCM",translation:"Traduction écrite",order:"Phrase à reconstruire",gap:"Texte à trous",vocab:"Vocabulaire écrit",dictation:"Dictée",match:"Association"}[kind];
+ const kind=q.kind||"choice",label=q.transfer?"Application · nouveau contexte":{choice:"QCM",translation:"Traduction écrite",order:"Phrase à reconstruire",gap:"Texte à trous",vocab:"Vocabulaire écrit",dictation:"Dictée",match:"Association"}[kind];
  const prefix='<p class="muted">'+label+'</p><p class="question">'+esc(q.question)+'</p>';
  if(kind==="choice")return prefix+(q.audio?'<button class="secondary full" onclick="playExerciseAudio(\''+scope+'\')">Écouter la phrase</button>':"")+'<div class="answers">'+q.options.map((x,i)=>'<button class="answer" onclick="submitExercise(\''+scope+'\','+i+')">'+esc(x)+'</button>').join("")+'</div>';
  let content="";
@@ -279,7 +290,7 @@ function submitExercise(scope,index){
  if(!q.kind){if(!Number.isInteger(index)||index<0||index>=q.options.length)return;selected=q.options[index];ok=index===q.answer}
  else if(q.kind==="match"){const values=q.pairs.map((p,i)=>document.getElementById("exerciseMatch"+i).value);if(values.some(v=>!v))return;selected=q.pairs.map((p,i)=>p[0]+" = "+values[i]).join(" ; ");ok=q.pairs.every((p,i)=>normalizeExercise(p[1])===normalizeExercise(values[i]))}
  else {if(q.kind==="order"){const chosen=Array.from(document.querySelectorAll("[data-token][data-order]")).sort((a,b)=>Number(a.dataset.order)-Number(b.dataset.order));if(chosen.length!==q.tokens.length)return;selected=chosen.map(b=>b.textContent).join(" ")}else selected=document.getElementById("exerciseText").value.trim();if(!selected)return;ok=acceptedExercise(q,selected,correct)}
- const lesson=scope==="lesson"?lessons[currentLesson].title:q.title,attempt={date:dayKey(),lesson,question:q.question,selected,answer:correct,correct:ok,format:q.audio&&!q.kind?"listening":!q.kind&&q.question==="Que signifie « "+lessons.find(l=>l.title===lesson)?.example+" » ?"?"comprehension":q.kind||"choice",category:exerciseCategory(q,selected,correct),explanation:exerciseExplanation(q,selected,correct,ok),exerciseId:exerciseIdentity(q,lesson)};
+ const lesson=scope==="lesson"?lessons[currentLesson].title:q.title,attempt={date:dayKey(),lesson,question:q.question,selected,answer:correct,correct:ok,format:q.audio&&!q.kind?"listening":!q.kind&&q.question==="Que signifie « "+lessons.find(l=>l.title===lesson)?.example+" » ?"?"comprehension":q.kind||"choice",category:exerciseCategory(q,selected,correct),explanation:exerciseExplanation(q,selected,correct,ok),exerciseId:exerciseIdentity(q,lesson),...(q.transfer?{transfer:true,concept:q.concept}:{}),sourcePhrase:q.sourcePhrase||q.audio||q.example||""};
  if(scope==="lesson")lessonResults.push(ok);else{if(ok)quizScore++;if(window.marabouQuizMode==="assessment"){attempt.assessmentKind=q.assessmentKind;attempt.assessmentStage=q.assessmentStage;}quizAnswers.push(attempt)}
  state.attempts.unshift(attempt);
  const root=document.getElementById(scope==="lesson"?"lessonExercise":"quizArea");root.querySelectorAll("button,input,select").forEach(b=>b.disabled=true);next.disabled=false;
@@ -358,6 +369,7 @@ function exerciseCategory(q,selected,correct){
  return "Notion de la leçon"
 }
 function exerciseExplanation(q,selected,correct,ok){
+ if(q.transfer)return MarabouAdvanced.feedback(q,selected,ok);
  const category=exerciseCategory(q,selected,correct),rule=q.rule||q.explanation||"",example=q.example&&q.translation?" Exemple : "+q.example+" — "+q.translation:"";
  if(!ok&&category==="Accents et orthographe")return "Les lettres correspondent, mais les accents diffèrent. Écris exactement « "+correct+" ». Les accents peuvent modifier le sens ou la forme verbale."+example;
  if(q.kind==="match")return "Associations attendues : "+q.pairs.map(p=>p.join(" = ")).join(" ; ")+".";
@@ -395,7 +407,8 @@ function beginnerCourseQuestions(l){
  const meaning=make("Dans cette situation, que signifie « "+meaningRow[1]+" » ?",meaningRow[2],choices(meaningRow[2],2).slice(1),{example:meaningRow[1],translation:meaningRow[2],rule:"Identifie le sens global sans mot-à-mot.",explanation:meaningRow[2],sourcePhrase:meaningRow[1],dailyKind:"comprehension"});
  const production=make("Traduis en espagnol : "+r[2],r[1],choices(r[1],1).slice(1),{kind:"translation",rule:l.rule,explanation:l.rule,sourcePhrase:r[1],dailyKind:"writing"});
  const retrieval=make("Écoute et retranscris la phrase en espagnol.",meaningRow[1],choices(meaningRow[1],1).slice(1),{kind:"dictation",audio:meaningRow[1],example:meaningRow[1],translation:meaningRow[2],rule:"Écris la phrase entendue, accents compris.",explanation:meaningRow[2],sourcePhrase:meaningRow[1],dailyKind:"listening"});
- return [ {...base[0],sourcePhrase:r[1],dailyKind:"grammar"},vocab,meaning,audio,production,retrieval]
+ const transfer=MarabouAdvanced.question(l);
+ return [ {...base[0],sourcePhrase:r[1],dailyKind:"grammar"},vocab,meaning,audio,production,retrieval,...(transfer?[transfer]:[])]
   .map(q=>({...q,options:unique(q.options)}))
   .filter(q=>q.options.length>=(q.kind?1:2));
 }
