@@ -181,7 +181,7 @@ function describe(q,lessons=[],rows=[],extras=[]){
  for(const l of lessons||[])if(l?.example&&l?.translation)exact.set(clean(l.example),l.translation);
  const pair=(es,fr)=>es&&fr?{spanish:text(es),french:text(fr)}:null;
  if(q.transfer){
-  const n=Number(String(q.lessonId||"").match(/^d(\d+)$/)?.[1]);
+  const n=Number(String(q.lessonId||"").match(/^[ad](\d+)$/)?.[1]);
   if(Number.isInteger(n)&&n>=1&&n<=transferFrench.length){
    // Annotation parentheticals in some historic cloze prompts are French hints, not Spanish.
    const phrase=text(q.sourcePhrase).replace(/\s*\((?:usted|conditionnel|devant|avec toi|j'aimerais)\)\s*$/i,"");
