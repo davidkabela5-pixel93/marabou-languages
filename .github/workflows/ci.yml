@@ -18,8 +18,8 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/generate-progress-merge.mjs --check
-      - run: node --check loading-visual.js && node --check personal-engine.js && node --check progress-merge.js && node --check sync-ui.js && node --check assessment.js && node --check daily-engine.js && node --check app.js && node --check pedagogy.js && node --check sw.js && node --check ai-client.js && node --check ai-ui.js && node --check ai-learning.js && node --check ai/worker.mjs
-      - run: node --test curriculum.test.mjs personal-engine.test.mjs ai/worker.test.mjs sync/worker.test.mjs sync/auth.test.mjs sync/progress-merge.test.mjs sync/progress-route.test.mjs
+      - run: node --check loading-visual.js && node --check personal-engine.js && node --check progress-merge.js && node --check sync-ui.js && node --check assessment.js && node --check daily-engine.js && node --check pedagogy-advanced.js && node --check app.js && node --check pedagogy.js && node --check sw.js && node --check ai-client.js && node --check ai-ui.js && node --check ai-learning.js && node --check ai/worker.mjs
+      - run: node --test curriculum.test.mjs advanced.test.mjs personal-engine.test.mjs ai/worker.test.mjs sync/worker.test.mjs sync/auth.test.mjs sync/progress-merge.test.mjs sync/progress-route.test.mjs
       - run: npm install --no-audit --no-fund
       - run: npx playwright --version
       - run: npm test -- --reporter=list,html
@@ -54,7 +54,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html loading-visual.js personal-engine.js progress-merge.js sync-ui.js assessment.js daily-engine.js app.js pedagogy.js ai-client.js ai-ui.js ai-learning.js style.css sw.js manifest.webmanifest _site/
+          cp index.html loading-visual.js personal-engine.js progress-merge.js sync-ui.js assessment.js daily-engine.js pedagogy-advanced.js app.js pedagogy.js ai-client.js ai-ui.js ai-learning.js style.css sw.js manifest.webmanifest _site/
           cp -r icons _site/
       - uses: actions/upload-pages-artifact@v3
         with:
