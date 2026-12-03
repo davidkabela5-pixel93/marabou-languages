@@ -30,7 +30,9 @@ globalThis.MarabouDaily=Object.freeze({
    if(stimuli.has(phrase)||(lessons.get(q.title)||0)>=2)return;
    keys.add(q.key);stimuli.add(phrase);lessons.set(q.title,(lessons.get(q.title)||0)+1);out.push(q);
   };
-  for(const kind of ["grammar","vocabulary","listening","writing","comprehension"])add(ranked.find(q=>q.dailyKind===kind));
+  for(const kind of ["grammar","vocabulary","listening","writing","comprehension"]){
+   for(const q of ranked){if(q.dailyKind!==kind)continue;const before=out.length;add(q);if(out.length>before)break;}
+  }
   for(const q of ranked)add(q);
   return out;
  }
