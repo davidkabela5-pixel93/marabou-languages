@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1 — 2026-12-03
+
+- Les corrections des quiz affichent maintenant la phrase espagnole et sa traduction en français, distinctement de la justification pédagogique.
+- 84 traductions françaises relues et intégrées aux situations de transfert grammatical ; reprises fiables des couples espagnol–français du cursus et des exercices personnalisés.
+- Les exercices écrits, dictées, écoute, compréhension, QCM et leçons utilisent un composant commun de correction bilingue lorsqu'une traduction vérifiable existe.
+- Les corrections de mots sans accents conservent leur validation et le conseil ciblé. Aucune traduction de contexte générique présentée faussement comme traduction littérale.
+- Nouveau cache PWA v79, tests de régression et compatibilité progression locale v3 conservée.
+
+
 ## 1.4.0 — 2026-12-03
 
 - V1.3 (évaluation CECRL) reportée au profit de l'intelligence pédagogique V1.4 ; aucun certificat linguistique n'est revendiqué.

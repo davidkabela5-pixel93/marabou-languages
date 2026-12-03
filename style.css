@@ -182,3 +182,7 @@ button,input,select,textarea{font-family:inherit}button{cursor:pointer}button:di
   box-shadow:0 0 13px #ffc243db;transition:none}
 }
 @media (max-width:649px) and (prefers-reduced-motion:reduce){.marabou-loading{display:none!important}}
+
+/* V1.4.1 — bilingual explanation after every verifiable quiz answer. */
+.quiz-translation{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel,transparent)}
+.quiz-translation p{margin:5px 0;line-height:1.55}.quiz-translation strong{font-weight:700}
