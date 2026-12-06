@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.3 — 2026-12-06
+
+- V1.4.2 : sélection de quiz privilégiant les phrases espagnoles non vues récemment, sans bloquer les révisions nécessaires.
+- V1.4.3 : fiches épurées : appuyer pour découvrir, « À revoir » ou « Je connais » après révélation ; FSRS et identifiants conservés.
+- Tests Playwright anti-répétition et de non-régression des fiches ; cache PWA v80 ; aucune migration de progression.
+
 ## 1.4.1 — 2026-12-03
 
 - Les corrections des quiz affichent maintenant la phrase espagnole et sa traduction en français, distinctement de la justification pédagogique.
