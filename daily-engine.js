@@ -22,8 +22,9 @@ globalThis.MarabouDaily=Object.freeze({
    points-=(counts.get(q.key)||0)*1.5;
    return points;
   };
-  const ranked=pool.slice().sort((a,b)=>score(b)-score(a)),out=[],keys=new Set(),stimuli=new Set(),lessons=new Map();
   const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[¿¡.,!?;:]/g,"").replace(/\s+/g," ").trim();
+  const recentStimuli=new Set((attempts||[]).slice(0,300).map(a=>normalize(a?.sourcePhrase)).filter(Boolean));
+  const ranked=pool.slice().sort((a,b)=>{const ar=recentStimuli.has(normalize(a.sourcePhrase||a.audio||a.example||a.question||a.key)),br=recentStimuli.has(normalize(b.sourcePhrase||b.audio||b.example||b.question||b.key));return ar===br?score(b)-score(a):Number(ar)-Number(br)}),out=[],keys=new Set(),stimuli=new Set(),lessons=new Map();
   const add=q=>{
    if(!q||out.length>=limit||keys.has(q.key))return;
    const phrase=normalize(q.sourcePhrase||q.audio||q.example||q.question||q.key);
