@@ -1,4 +1,4 @@
-# Marabou Languages — V1.4.1
+# Marabou Languages — V1.4.3
 
 Application web progressive (PWA) d'apprentissage de l'espagnol, pour ordinateur et iPhone.
 
