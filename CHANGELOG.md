@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.4 — 2026-12-11 (PR en validation)
+
+- Progression indicative recalibrée sur 12 semaines : A1, transition A1→A2, puis premiers acquis A2.
+- Les 84 leçons conservent leurs identifiants et reçoivent objectif de communication, tâche de transfert, critères de réussite, repère préalable et condition de révision.
+- Six phases pédagogiques à durées indicatives ; les 15 minutes ne bloquent pas la séance.
+- Explications linguistiques corrigées pour a59 (pretérito indefinido) et a67 (porque).
+- Diagnostic 8 A1 / 8 A2 aligné sur la matrice ; progression locale/cloud et schéma 3 inchangés.
+- Sources, audit des 84 leçons, matrice et rapport de tests documentés ; nouvelle donnée incluse dans le cache PWA et l’artefact Pages.
+
+
 ## 1.4.3 — 2026-12-06
 
 - V1.4.2 : sélection de quiz privilégiant les phrases espagnoles non vues récemment, sans bloquer les révisions nécessaires.

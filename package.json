@@ -8,5 +8,5 @@
   "devDependencies": {
     "@playwright/test": "1.65.2"
   },
-  "version": "1.4.3"
+  "version": "1.4.4"
 }
