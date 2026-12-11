@@ -13,7 +13,7 @@ jobs:
   tests:
     runs-on: ubuntu-24.04
     # Preinstalled WebKit/Chromium: avoid unreliable Ubuntu mirror downloads.
-    container: mcr.microsoft.com/playwright:v1.56.1-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -24,6 +24,7 @@ jobs:
       - run: node --check loading-visual.js && node --check personal-engine.js && node --check intelligence-engine.js && node --check quiz-translation.js && node --check progress-merge.js && node --check sync-ui.js && node --check assessment.js && node --check daily-engine.js && node --check pedagogy-advanced.js && node --check app.js && node --check pedagogy.js && node --check sw.js && node --check ai-client.js && node --check ai-ui.js && node --check ai-learning.js && node --check ai/worker.mjs
       - run: node --test curriculum.test.mjs advanced.test.mjs personal-engine.test.mjs intelligence.test.mjs quiz-translation.test.mjs ai/worker.test.mjs sync/worker.test.mjs sync/auth.test.mjs sync/progress-merge.test.mjs sync/progress-route.test.mjs
       - run: npm install --no-audit --no-fund
+      - run: npm audit --audit-level=high
       - run: npx playwright --version
       - run: npm test -- --reporter=list,html
         env:
