@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.4 — 2026-12-11 (PR en validation)
+## 1.4.4 — 2026-12-11
 
 - Progression indicative recalibrée sur 12 semaines : A1, transition A1→A2, puis premiers acquis A2.
 - Les 84 leçons conservent leurs identifiants et reçoivent objectif de communication, tâche de transfert, critères de réussite, repère préalable et condition de révision.
