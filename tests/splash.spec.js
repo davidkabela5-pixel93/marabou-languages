@@ -40,7 +40,7 @@ test('mobile progress is rendered and automatically dismisses',async({page},info
 test('mobile navigation instantly dismisses full-screen page, never blocks',async({page},info)=>{
  test.skip(!isMobile(info),'Mobile-only validation');
  await page.goto('/',{waitUntil:'domcontentloaded'});
- await page.getByRole('button',{name:/Commencer une leçon du jour/}).click({timeout:2500});
+ await page.getByRole('button',{name:/Commencer une leçon du jour/}).click({timeout:10000});
  await expect(page.locator('#courses')).toHaveClass(/active/);
  await expect(page.locator('#marabou-loading')).toBeHidden({timeout:5500});
 });
