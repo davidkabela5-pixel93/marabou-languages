@@ -7,7 +7,7 @@ Mise à jour : 11 décembre 2026.
 | V1.0–V1.2.1 | Fondations, synchronisation, diversification pédagogique, accents et temps réel | Publié |
 | **V1.4–V1.4.1** | Intelligence pédagogique et corrections bilingues | Publié |
 | **V1.4.2–V1.4.3** | Variété des quiz et fiches à révélation tactile | Publié ; déploiement Pages vérifié le 11 décembre 2026 |
-| **V1.4.4** | Parcours A1–A2, six phases et tâches de transfert pour 84 leçons | CI PR validée ; publication Pages à contrôler après fusion |
+| **V1.4.4** | Parcours A1–A2, six phases et tâches de transfert pour 84 leçons | Publié sur GitHub Pages et vérifié ; workflow main #111 réussi le 11 décembre 2026 |
 | **V1.4.5** | Analyse de l’efficacité FSRS | À venir |
 | **V1.3** | Progression CECRL et évaluations de module | **Décalée à une phase ultérieure, non bloquante pour V1.4** |
 | V1.5 | Analyses détaillées de rétention et bilan hebdomadaire | À venir |
