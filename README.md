@@ -1,9 +1,11 @@
-# Marabou Languages — V1.4.3
+# Marabou Languages — V1.4.4
 
 Application web progressive (PWA) d'apprentissage de l'espagnol, pour ordinateur et iPhone.
 
 ## Fonctionnalités
-- Parcours de 84 leçons sur 12 semaines, objectif quotidien de 15 minutes.
+- Chaque leçon présente un objectif de communication, six phases, une tâche de transfert et un critère de réussite.
+- Les identifiants, historiques et données de progression antérieurs sont conservés.
+- Parcours de 84 leçons sur 12 semaines, de A1 vers les premières compétences A2 ; séance de 15 minutes conseillée, sans limite imposée.
 - Exercices adaptatifs, vocabulaire, audio, immersion, révisions espacées FSRS et suivi des compétences.
 - V1.2 : 84 nouveaux cas de transfert grammatical, corrections contextualisées, progression pédagogique en cinq compétences et reprise des difficultés.
 - V1.2.1 : reconnaissance des réponses sans accents avec correction mot par mot ; temps d’étude enregistré sur les pages actives, même sans bouton, y compris si un quiz écrit est interrompu. Le temps passé en arrière-plan ne compte pas.

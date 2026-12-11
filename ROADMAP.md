@@ -7,13 +7,19 @@ Mise à jour : 11 décembre 2026.
 | V1.0–V1.2.1 | Fondations, synchronisation, diversification pédagogique, accents et temps réel | Publié |
 | **V1.4–V1.4.1** | Intelligence pédagogique et corrections bilingues | Publié |
 | **V1.4.2–V1.4.3** | Variété des quiz et fiches à révélation tactile | Publié ; déploiement Pages vérifié le 11 décembre 2026 |
-| **V1.4.4** | Qualité des leçons et diversification des contextes | À venir |
+| **V1.4.4** | Parcours A1–A2, six phases et tâches de transfert pour 84 leçons | CI PR validée ; publication Pages à contrôler après fusion |
 | **V1.4.5** | Analyse de l’efficacité FSRS | À venir |
 | **V1.3** | Progression CECRL et évaluations de module | **Décalée à une phase ultérieure, non bloquante pour V1.4** |
 | V1.5 | Analyses détaillées de rétention et bilan hebdomadaire | À venir |
 | V1.6 | Immersion et motivation non punitive | À venir |
 | V1.7 | Expression orale et prononciation (priorité abaissée) | Reportée |
 | V2.0 | Professeur IA nouvelle génération et coordination des moteurs | À venir |
+
+## Refonte pédagogique V1.4.4
+1. Recalibrer le parcours sur 12 semaines sans modifier les identifiants ni la progression persistée.
+2. Donner à chaque leçon une tâche de communication et une situation de transfert.
+3. Afficher six phases souples de séance, critères de réussite et consignes de révision.
+4. Effectuer une relecture indépendante des traductions et distracteurs avant d’ajouter des exercices substantiels.
 
 ## Priorités V1.4
 1. Exploiter les réponses réellement enregistrées, sans inventer des compétences.
