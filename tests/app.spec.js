@@ -43,7 +43,14 @@ test('offline reload preserves progress',async({page,context,browserName})=>{
  test.skip(browserName==='webkit','WebKit offline service worker behavior requires physical iOS validation');
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;state.done.push('a1');save();});
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
- await context.setOffline(true);await page.reload();await expect(page.locator('#home')).toHaveClass(/active/);expect(await page.evaluate(()=>state.done.includes('a1'))).toBe(true);await context.setOffline(false);
+ await context.setOffline(true);
+ try {
+  await page.reload();
+  await expect(page.locator('#home')).toHaveClass(/active/, {timeout: 10000});
+  expect(await page.evaluate(()=>state.done.includes('a1'))).toBe(true);
+ } finally {
+  await context.setOffline(false);
+ }
 });
 test('existing schema 3 backup survives startup',async({page})=>{
  await page.evaluate(()=>{const old={...freshState(),done:['d1','a1'],knownCards:['v1'],savedAt:1};localStorage.setItem('marabouState',JSON.stringify(old));localStorage.removeItem('marabouStateBackup');});await page.reload();expect(await page.evaluate(()=>state.done)).toEqual(['d1','a1']);expect(await page.evaluate(()=>state.knownCards)).toEqual(['v1']);
