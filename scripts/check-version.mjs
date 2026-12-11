@@ -6,8 +6,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const readme = readFileSync(resolve(root, 'README.md'), 'utf8');
 const changelog = readFileSync(resolve(root, 'CHANGELOG.md'), 'utf8');
-const readmeVersion = readme.match(/^# Marabou Languages — V(\\d+\\.\\d+\\.\\d+)\\s*$/m)?.[1];
-const latestChangelogVersion = changelog.match(/^##\\s+(\\d+\\.\\d+\\.\\d+)\\s+—/m)?.[1];
+const readmeVersion = readme.match(/^# Marabou Languages — V(\d+\.\d+\.\d+)\s*$/m)?.[1];
+const latestChangelogVersion = changelog.match(/^##\s+(\d+\.\d+\.\d+)\s+—/m)?.[1];
 
 const versions = {
   'package.json': pkg.version,
