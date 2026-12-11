@@ -1,12 +1,12 @@
 # Roadmap — Marabou Languages
 
-Mise à jour : 6 décembre 2026.
+Mise à jour : 11 décembre 2026.
 
 | Version | Objectif | État |
 | --- | --- | --- |
 | V1.0–V1.2.1 | Fondations, synchronisation, diversification pédagogique, accents et temps réel | Publié |
 | **V1.4–V1.4.1** | Intelligence pédagogique et corrections bilingues | Publié |
-| **V1.4.2–V1.4.3** | Variété des quiz et fiches à révélation tactile | Publication en cours |
+| **V1.4.2–V1.4.3** | Variété des quiz et fiches à révélation tactile | Publié ; déploiement Pages vérifié le 11 décembre 2026 |
 | **V1.4.4** | Qualité des leçons et diversification des contextes | À venir |
 | **V1.4.5** | Analyse de l’efficacité FSRS | À venir |
 | **V1.3** | Progression CECRL et évaluations de module | **Décalée à une phase ultérieure, non bloquante pour V1.4** |

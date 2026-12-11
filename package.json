@@ -2,10 +2,11 @@
   "name": "marabou-languages",
   "private": true,
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "check:version": "node scripts/check-version.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
   },
-  "version": "1.4.1"
+  "version": "1.4.3"
 }
