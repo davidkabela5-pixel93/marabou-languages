@@ -12,7 +12,12 @@ Workflow GitHub Actions [Marabou CI, run #109](https://github.com/davidkabela5-p
 - Playwright : 116 réussis, 14 ignorés par la suite existante, 0 échec ; projets Chromium et WebKit mobile.
 - Contrôles nouveaux : 84 IDs stables, objectifs/transferts présents, prérequis ordonnés, bands, six phases et somme de 15 minutes, diagnostic A1/A2 sans chevauchement, corrections linguistiques a59/a67, présence des phases et maintien du schéma 3 après rechargement.
 
-La CI PR ne publie pas GitHub Pages. La publication ne sera considérée vérifiée qu’après fusion sur main et succès du workflow de déploiement.
+## Déploiement GitHub Pages
+
+- Workflow PR final [run #110](https://github.com/davidkabela5-pixel93/marabou-languages/actions/runs/48882577329) : success ; 47 tests Node réussis, 116 tests Playwright réussis, 14 ignorés, 0 échec ; npm audit et tests de synchronisation réussis.
+- Workflow main [run #111](https://github.com/davidkabela5-pixel93/marabou-languages/actions/runs/48883166477) : success ; tests et déploiement réussis.
+- Pages a publié le commit de fusion 7ba8cc8d60927af03b4b8794a37786dd6ab47631 à l’URL [Marabou Languages](https://davidkabela5-pixel93.github.io/marabou-languages/).
+- Contrôle visuel après publication : la leçon d’ouverture affiche le band A1, l’objectif de communication et les six phases avec durées indicatives.
 
 ## Compatibilité et risques vérifiés
 
